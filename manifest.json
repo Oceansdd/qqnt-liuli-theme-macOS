@@ -3,8 +3,8 @@
   "type": "extension",
   "name": "琉璃 for macOS",
   "slug": "liuli-dsh-theme",
-  "description": "专为 macOS QQNT 打造的琉璃主题，融合经典琉璃、Liquid Glass、MCU 动态取色、自定义聊天气泡与响应式布局。本项目基于原版琉璃开发，由 OpenAI ChatGPT 全程鼎力支持。",
-  "version": "1.3.7",
+  "description": "专为 macOS QQNT 打造的琉璃主题，融合经典琉璃、Liquid Glass、MCU 动态取色、自定义聊天气泡与响应式布局。本项目基于原版琉璃开发，由 OpenAI ChatGPT 与 Google Gemini 全程鼎力支持。",
+  "version": "1.3.8",
   "icon": "./assets/brand/liuli-icon.png",
   "thumb": "./assets/brand/liuli-sidebar.svg",
   "authors": [

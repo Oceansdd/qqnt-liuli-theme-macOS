@@ -113,7 +113,8 @@ a.text-link,
 }
 }
 
-/* 自己发的转发卡片：和自己的气泡同色 */
+/* 自己发的转发卡片：和自己的气泡同色，原版气泡下保留默认样式 */
+@scope (body:not([data-liuli-chat-style="classic"])) {
 .message-container--self .forward-msg {
   background: var(--ll-bubble-self, rgba(var(--ll-acrylic), 0.86)) !important;
   backdrop-filter: none !important;
@@ -132,6 +133,7 @@ a.text-link,
 .message-container--self .forward-msg [class*="footer"] {
   color: color-mix(in srgb, var(--ll-bubble-self-fg, var(--ll-on-glass)) 70%, transparent) !important;
   border-color: color-mix(in srgb, var(--ll-bubble-self-fg, var(--ll-on-glass)) 15%, transparent) !important;
+}
 }
 
 /* ════════════════════════════════════════════════════════════

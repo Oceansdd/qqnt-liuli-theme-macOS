@@ -18,7 +18,7 @@
 
 项目提供经典琉璃与 Liquid Glass 双材质、MCU 壁纸动态取色、TG／TIM／原版聊天气泡、响应式输入栏、自定义界面布局及持久化外观配置，在保留 QQ 原生功能的基础上，重新探索桌面即时通讯软件的视觉与交互体验。
 
-本项目由 **OpenAI ChatGPT 全程鼎力支持**，深度参与技术架构、代码开发、故障诊断、工程测试、视觉设计与版本规划，并由项目维护者负责产品决策、实机验收及发布管理。
+本项目由 **OpenAI ChatGPT 与 Google Gemini 全程鼎力支持**，深度参与技术架构、代码开发、故障诊断、工程测试、视觉设计与版本规划，并由项目维护者负责产品决策、实机验收及发布管理。
 
 这是一次人类审美与人工智能工程能力相结合的开源实践。
 
@@ -186,7 +186,7 @@ assets/                     其他样式、MCU、图标与预览素材
 ## 署名与致谢
 
 - 上游项目由 [LilycleHeart](https://github.com/LilycleHeart) 开发。详见[原版琉璃](https://github.com/LilycleHeart/qqnt-liuli-theme)及其[贡献者说明](https://github.com/LilycleHeart/qqnt-liuli-theme/blob/main/CONTRIBUTORS.md)。
-- [macOS Fork](https://github.com/Oceansdd/qqnt-liuli-theme-macOS) 由 [Oceansdd](https://github.com/Oceansdd) 维护。OpenAI ChatGPT 提供 AI 辅助开发与设计支持，产品与发行由项目维护者负责。
+- [macOS Fork](https://github.com/Oceansdd/qqnt-liuli-theme-macOS) 由 [Oceansdd](https://github.com/Oceansdd) 维护。OpenAI ChatGPT 与 Google Gemini 提供 AI 辅助开发与设计支持，产品与发行由项目维护者负责。
 
 ## 许可
 

@@ -100,10 +100,11 @@
   box-sizing: content-box !important;
 }
 
-/* 4. 左侧两个按钮（独立覆盖层） */
+/* 4. 左侧两个按钮（独立覆盖层）
+ * 层级紧贴 .chat-input-area（120）之上，低于 QQ 右键菜单 / 弹窗 / 滑出侧栏（2000+）。 */
 #liuli-input-overlay {
   position: fixed !important;
-  z-index: 9999 !important;
+  z-index: 130 !important;
   display: none;
   align-items: center !important;
   gap: 4px !important;
@@ -233,6 +234,10 @@
   display: none !important;
 }
 
+:scope[data-liuli-input-layout="telegram"] .chat-input-area > .operation {
+  display: none !important;
+}
+
 /* 6. 底部拖动条隐藏 */
 .chat-input-area > .resize-handler,
 .chat-input-area > .resize-handler.ns {
@@ -264,6 +269,104 @@ body[data-liuli-input-layout="native"] #liuli-input-overlay {
 
     .aio .chat-input-area[data-liuli-multiselect]::before {
       content: none !important;
+    }
+
+    /* 语音录制态：隐藏编辑区与外侧覆盖按钮，收束为紧凑对称的横向长方形卡片 */
+    .aio .chat-input-area[data-liuli-audio-input] {
+      --ll-composer-left-inset: 0px !important;
+      --ll-composer-right-inset: 0px !important;
+    }
+
+    .aio .chat-input-area[data-liuli-audio-input]
+      > :is(.msg-input, .operation, .chat-func-bar),
+    :scope > #liuli-input-overlay[data-liuli-audio-input] {
+      display: none !important;
+    }
+
+    .aio .chat-input-area[data-liuli-audio-input]::before {
+      border-radius: 18px !important;
+    }
+
+    .aio .chat-input-area > .audio-msg-input {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 14px !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 62px !important;
+      padding: 10px 18px !important;
+      box-sizing: border-box !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    .aio .chat-input-area > .audio-msg-input > .micro-icon {
+      order: 1 !important;
+      flex: 0 0 auto !important;
+      width: 42px !important;
+      height: 42px !important;
+      margin: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border-radius: 50% !important;
+      background: var(--ll-brand) !important;
+      color: var(--ll-on-brand) !important;
+      outline: 2px solid rgba(var(--ll-brand-rgb), 0.28) !important;
+      box-shadow: 0 2px 10px rgba(var(--ll-brand-rgb), 0.28) !important;
+      transition: background-color 140ms ease, outline-width 200ms ease, transform 140ms ease !important;
+    }
+
+    .aio .chat-input-area > .audio-msg-input > .micro-icon:hover {
+      background: var(--ll-brand-hover, var(--ll-brand)) !important;
+      outline-width: 4px !important;
+    }
+
+    .aio .chat-input-area > .audio-msg-input > .micro-icon.active {
+      background: var(--ll-brand-pressed, var(--ll-brand)) !important;
+      outline: 6px solid rgba(var(--ll-brand-rgb), 0.34) !important;
+      transform: scale(0.96);
+    }
+
+    .aio .chat-input-area > .audio-msg-input > .micro-icon .q-icon {
+      position: static !important;
+      left: auto !important;
+      top: auto !important;
+      transform: none !important;
+      color: var(--ll-on-brand) !important;
+    }
+
+    .aio .chat-input-area > .audio-msg-input > .key-desc {
+      order: 2 !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      font-size: 13px !important;
+      line-height: 1.45 !important;
+      color: var(--ll-on-glass-2) !important;
+      text-align: left !important;
+    }
+
+    .aio .chat-input-area > .audio-msg-input > .key-desc .link-btn {
+      color: var(--ll-brand) !important;
+      font-weight: 500 !important;
+      margin-left: 4px !important;
+    }
+
+    .aio .chat-input-area > .audio-msg-input > .time-tips {
+      order: 3 !important;
+      flex: 0 0 auto !important;
+      margin-left: auto !important;
+      font-size: 12.5px !important;
+      font-variant-numeric: tabular-nums !important;
+      color: var(--ll-on-glass-2) !important;
+      white-space: nowrap !important;
+    }
+
+    .aio .chat-input-area > .audio-msg-input > .time-tips:empty {
+      display: none !important;
     }
   }
 }

@@ -61,7 +61,7 @@
   -webkit-backdrop-filter: blur(28px) saturate(1.8);
   border: 1px solid rgba(var(--ll-specular), 0.1);
   box-shadow: var(--ll-shadow-float);
-  font-family: "MiSans", "Inter", system-ui, sans-serif;
+  font-family: var(--ll-default-font);
   transform-origin: bottom right;
   transition: opacity 180ms cubic-bezier(.2,0,0,1), transform 180ms cubic-bezier(.2,0,0,1);
 }
@@ -206,7 +206,7 @@
   padding: 10px 18px;
   border-radius: 999px;
   font-size: 13px;
-  font-family: "MiSans", "Inter", system-ui, sans-serif;
+  font-family: var(--ll-default-font);
   color: var(--ll-on-brand);
   background: var(--ll-brand);
   box-shadow: var(--ll-shadow-float);
@@ -252,7 +252,7 @@
   box-shadow: none !important;
 
   color: var(--ll-on-glass);
-  font-family: "MiSans", "Inter", system-ui, sans-serif;
+  font-family: var(--ll-default-font);
 }
 
 /* 卡片内的首个子元素不要顶边 */
@@ -362,7 +362,7 @@
   border: 1px solid rgba(var(--ll-specular), 0.1);
   box-shadow: var(--ll-shadow-float);
   color: var(--ll-on-glass);
-  font-family: "MiSans", "Inter", system-ui, sans-serif;
+  font-family: var(--ll-default-font);
 }
 
 #liuli-wp-editor .liuli-panel__head {
@@ -724,6 +724,8 @@
 /* 页容器：切换只切 hidden，不销毁 DOM（滑条 / 分段按钮的节点必须一直在文档里） */
 .liuli-tabpage { display: block; }
 .liuli-tabpage[hidden] { display: none !important; }
+.liuli-embedded [hidden],
+#liuli-panel [hidden] { display: none !important; }
 
 /* 设置页里的勾选框（诊断「包含聊天窗口截图」）：QQ 的全局样式把 input 压成了 0×0、appearance:none，
  * 勾选框整个看不见，只剩文字（2026-11-01）。还原成系统勾选框，勾上时用品牌色。 */
@@ -817,7 +819,7 @@
   background: rgba(var(--ll-on-glass-rgb), 0.07);
   color: inherit;
   font: inherit;
-  font-family: ui-monospace, Menlo, monospace;
+  font-family: var(--ll-mono-font);
   letter-spacing: 0;
   text-align: center;
 }
@@ -874,10 +876,106 @@ body[data-liuli-liquid-glass] .liuli-color-preview__sample--selection::before {
 
 .liuli-bar-right-select {
   max-width: 60%;
-  padding: 5px 10px;
-  border: 1px solid rgba(var(--ll-on-glass-rgb), 0.18);
-  border-radius: var(--ll-radius-sm);
-  background: rgb(var(--ll-acrylic));
-  color: inherit;
+  padding: 5px 14px;
+  border: 1px solid rgba(var(--ll-on-glass-rgb), 0.16);
+  border-radius: 999px;
+  background: rgba(var(--ll-on-glass-rgb), 0.08);
+  color: var(--ll-on-glass);
   font: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.liuli-bar-right-select:hover {
+  background: rgba(var(--ll-on-glass-rgb), 0.13);
+  border-color: rgba(var(--ll-on-glass-rgb), 0.24);
+}
+.liuli-bar-right-select:focus-visible {
+  outline: 2px solid var(--ll-brand);
+  outline-offset: 2px;
+}
+.liuli-bar-right-select option {
+  background: rgb(var(--ll-acrylic));
+  color: var(--ll-on-glass);
+}
+
+/* 文字页 · 字体集 */
+.liuli-fonts {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 16px 0;
+  padding: 14px;
+  font-size: 13px;
+  color: var(--ll-on-glass);
+  background: rgba(var(--ll-on-glass-rgb), .035);
+  border: 1px solid rgba(var(--ll-on-glass-rgb), .12);
+  border-radius: 16px;
+}
+.liuli-fonts .lf-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.liuli-fonts strong { margin-right: auto; font-size: 14px; font-weight: 600; }
+.liuli-fonts button, .liuli-fonts input {
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(var(--ll-on-glass-rgb), .065);
+  padding: 7px 10px;
+  min-width: 0;
+  min-height: 30px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.liuli-fonts button[hidden] { display: none !important; }
+.liuli-fonts button:hover:not(:disabled) { background: rgba(var(--ll-on-glass-rgb), .12); }
+.liuli-fonts button:disabled { opacity: .5; cursor: default; }
+.liuli-fonts button[aria-pressed="true"], .liuli-fonts button[data-action="save"]:enabled {
+  background: var(--ll-primary-container, rgba(var(--ll-brand-rgb), .23));
+  color: var(--ll-on-primary-container, var(--ll-on-glass));
+}
+.liuli-fonts :is(button,input):focus-visible { outline: 2px solid var(--ll-brand); outline-offset: -2px; }
+.liuli-fonts .lf-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.liuli-fonts .lf-tabs button { font-size: 13px; font-weight: 600; padding: 9px 8px; }
+.liuli-fonts .lf-tabs span { display: block; font-size: 12px; font-weight: 400; opacity: .82; margin-top: 3px; }
+.liuli-fonts .lf-tabs span, .liuli-fonts .lf-list button {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.liuli-fonts .lf-preview {
+  font-weight: 400;
+  padding: 18px 8px;
+  line-height: 1.4;
+  text-align: center;
+  font-size: 21px;
+  border-radius: 12px;
+  background: rgba(var(--ll-on-glass-rgb), .05);
+}
+.liuli-fonts input[type="search"] {
+  flex: 1 1 130px;
+  cursor: text;
+  width: auto;
+  height: 32px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.liuli-fonts .lf-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(168px,100%), 1fr));
+  gap: 4px;
+  max-height: 144px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ll-on-glass-2);
+}
+.liuli-fonts .lf-list button { text-align: left; }
+.liuli-fonts .lf-list button[aria-pressed="false"]:not(:hover) { background: transparent; }
+.liuli-fonts .lf-list button[aria-pressed="true"]::before { content: "✓  "; }
+.liuli-fonts [role="status"] { flex: 1 1 140px; font-size: 12px; color: var(--ll-on-glass-2); }
+@container (max-width: 328px) {
+  .liuli-fonts .lf-row strong { flex: 1 0 100%; }
+  .liuli-fonts .lf-row:first-child button { flex: 1 1 auto; }
+  .liuli-fonts .lf-preview { font-size: 18px; }
 }

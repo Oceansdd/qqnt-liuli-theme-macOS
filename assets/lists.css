@@ -351,3 +351,9 @@ body[data-liuli-soft-selection] .recent-contact .recent-contact-item--selected:n
 body[data-liuli-soft-selection] .recent-contact .recent-contact-item--selected .q-badge-num {
   text-shadow: none;
 }
+
+/* 暗色模式下未选中会话行与置顶标题补充轻量阴影，提升低不透明度下亮背景可读性 */
+body[data-liuli-dark="1"] .recent-contact .recent-contact-item:not(.recent-contact-item--selected) :is(.contact-name__text, .item__summary, .secondary-info),
+body[data-liuli-dark="1"] .recent-contact .liuli-pin-heading {
+  text-shadow: 0 1px 2px rgba(var(--ll-shadow-rgb), 0.45);
+}

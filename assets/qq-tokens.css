@@ -25,7 +25,7 @@
  * body[q-theme="dark"] 下的暗色定义。
  * ============================================================ */
 
-body {
+body[data-liuli-scope] {
   /* ── 文字 ── */
   --text_primary: var(--ll-on-glass) !important;
   --text_primary_light: var(--ll-on-glass-2) !important;
@@ -185,7 +185,20 @@ body {
   --line_brand: var(--ll-brand-line) !important;
 }
 
-body:not([data-liuli-chat-style="classic"]) {
+/* ── 阴影：统一由琉璃双材质接管（排除通话辅助窗），消除 QQ 原生硬黑阴影 ── */
+body[data-liuli-scope]:not([data-hash^="#/av"]) {
+  --shadow_bg_top: var(--ll-shadow) !important;
+  --shadow_card_rest: var(--ll-shadow) !important;
+  --shadow_tooltip: 0 2px 6px rgba(var(--ll-shadow-rgb), 0.28) !important;
+  --shadow_bg_middle_secondary: var(--ll-float-shadow, var(--ll-shadow-float)) !important;
+  --shadow_bg_middle_primary: var(--ll-float-shadow, var(--ll-shadow-float)) !important;
+  --shadow_flyout: var(--ll-float-shadow, var(--ll-shadow-float)) !important;
+  --shadow_bg_bottom_inactive: var(--ll-float-shadow, var(--ll-shadow-float)) !important;
+  --shadow_bg_bottom_active: var(--ll-float-shadow, var(--ll-shadow-float)) !important;
+  --shadow_dialog: var(--ll-float-shadow, var(--ll-shadow-float)) !important;
+}
+
+body[data-liuli-scope]:not([data-liuli-chat-style="classic"]) {
   /* ── 气泡：亚克力 / 品牌容器 ── */
   --bubble_guest: rgba(var(--ll-acrylic), calc(var(--ll-material-opacity) + 0.12)) !important;
   --bubble_guest_text: var(--ll-on-glass) !important;
@@ -197,9 +210,9 @@ body:not([data-liuli-chat-style="classic"]) {
 }
 
 /* 暗色下只需调整「反色」语义：亮底 → 暗字，暗底 → 亮字 */
-body[q-theme="dark"]:not([data-liuli-dark="0"]),
-body.q-theme-tokens-dark:not([data-liuli-dark="0"]),
-body[data-liuli-dark="1"] {
+body[data-liuli-scope][q-theme="dark"]:not([data-liuli-dark="0"]),
+body[data-liuli-scope].q-theme-tokens-dark:not([data-liuli-dark="0"]),
+body[data-liuli-scope][data-liuli-dark="1"] {
   --text_black: var(--ll-on-glass) !important;
   --icon_black: var(--ll-on-glass) !important;
   --overlay_mask_standard: rgba(var(--ll-scrim-rgb), 0.55) !important;
@@ -211,7 +224,7 @@ body[data-liuli-dark="1"] {
  * 琉璃亮色时用到它们的地方就是白字压浅底、链接蓝色和品牌色对不上
  * （2026-11-01 实测：@ 成员选择框的「全选」只有 3.1:1）。这里按 M3 角色重新接上。
  * 只接了实测在 QQ 样式里被用到的；--text-white / --icon-white 用在图片蒙层、彩色标签上，保持白色。 */
-body {
+body[data-liuli-scope] {
   --text-primary: var(--ll-on-glass) !important;
   --text-primary-light: var(--ll-on-glass-2) !important;
   --text-secondary-01: var(--ll-on-glass-2) !important;
@@ -242,7 +255,7 @@ body {
   --blur_middle_standard: rgba(var(--ll-acrylic-high), 0.9) !important;
 }
 
-body:not([data-liuli-chat-style="classic"]) {
+body[data-liuli-scope]:not([data-liuli-chat-style="classic"]) {
   /* 自己点过的表情回应、语音转文字块：跟自己的气泡同色 */
   --host_bubble_bg_css_value: var(--ll-bubble-self, var(--ll-primary-container)) !important;
   /* 只用在撤回提示的「重新编辑」上，当链接色用 */
@@ -264,11 +277,11 @@ body:not([data-liuli-chat-style="classic"]) {
  * 长消息卡片不在这个作用域里，不受影响。
  * ⚠️ 未真机验证：取证时本机会话里没有红包消息，无法打开实测；
  *   选择器取自 QQ 自己的 CSS 快照，若打开红包的详情页换了类名需补选择器。 */
-body [class*="lucky-money"] {
+body[data-liuli-scope] [class*="lucky-money"] {
   --background_05: #ffffff !important;
 }
-body[q-theme="dark"]:not([data-liuli-dark="0"]) [class*="lucky-money"],
-body.q-theme-tokens-dark:not([data-liuli-dark="0"]) [class*="lucky-money"],
-body[data-liuli-dark="1"] [class*="lucky-money"] {
+body[data-liuli-scope][q-theme="dark"]:not([data-liuli-dark="0"]) [class*="lucky-money"],
+body[data-liuli-scope].q-theme-tokens-dark:not([data-liuli-dark="0"]) [class*="lucky-money"],
+body[data-liuli-scope][data-liuli-dark="1"] [class*="lucky-money"] {
   --background_05: #000000 !important;
 }

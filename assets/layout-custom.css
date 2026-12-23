@@ -271,6 +271,202 @@ body[data-hash="#/main-profile"] .profile__body > .buddy-profile > :last-child:n
   bottom: 0;
 }
 
+/* TG 桌面布局（telegram）：40px 等高外侧圆钮（10px 间距）与胶囊内右侧贴纸表情；
+ * 经典模式沿用 --ll-card-*，Liquid Glass 由 liquid-glass.css 接管表面材质。 */
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay {
+  translate: none !important;
+  height: 40px !important;
+  gap: 10px !important;
+  align-items: flex-end !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-bar-pins {
+  height: 40px !important;
+  gap: 10px !important;
+  align-items: flex-end !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-func-toggle,
+body[data-liuli-input-layout="telegram"] #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji) {
+  width: 40px !important;
+  height: 40px !important;
+  background: var(--ll-card-bg) !important;
+  backdrop-filter: var(--ll-card-blur-strong) !important;
+  -webkit-backdrop-filter: var(--ll-card-blur-strong) !important;
+  box-shadow: var(--ll-card-shadow) !important;
+  color: var(--ll-on-glass-2) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-func-toggle svg,
+body[data-liuli-input-layout="telegram"] #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji) svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-func-toggle[data-open="1"] svg {
+  transform: none !important;
+}
+body[data-liuli-input-layout="telegram"] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji)):is(:hover, [data-open="1"]) {
+  background: linear-gradient(rgba(var(--ll-brand-rgb), 0.16), rgba(var(--ll-brand-rgb), 0.16)), var(--ll-card-bg) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--ll-brand-rgb), 0.26), var(--ll-card-shadow) !important;
+  color: var(--ll-brand) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji {
+  position: absolute !important;
+  bottom: 5px !important;
+  right: calc(var(--ll-composer-right-inset, 0px) + 7px) !important;
+  width: 30px !important;
+  height: 30px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: var(--ll-on-glass-2) !important;
+}
+/* TG 左侧多工具药丸组：固定 2 个及以上工具时合并为单颗 40px 连续玻璃药丸，与顶栏操作组呼应 */
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] {
+  isolation: isolate !important;
+  align-items: center !important;
+  padding-left: 4px !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group]::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: var(--ll-tg-dock-w, 78px) !important;
+  height: 40px !important;
+  border-radius: 999px !important;
+  background: var(--ll-card-bg) !important;
+  backdrop-filter: var(--ll-card-blur-strong) !important;
+  -webkit-backdrop-filter: var(--ll-card-blur-strong) !important;
+  box-shadow: var(--ll-card-shadow) !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] #liuli-bar-pins {
+  align-items: center !important;
+  gap: 2px !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] #liuli-func-toggle,
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji) {
+  width: 34px !important;
+  height: 34px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  color: var(--ll-on-glass-2) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji)) svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji)):hover {
+  background: rgba(var(--ll-on-glass-rgb), 0.12) !important;
+  box-shadow: none !important;
+  color: var(--ll-on-glass) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji))[data-open="1"] {
+  background: rgba(var(--ll-brand-rgb), 0.22) !important;
+  box-shadow: none !important;
+  color: var(--ll-brand) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji svg {
+  width: 21px !important;
+  height: 21px !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji:is(:hover, [data-open="1"]) {
+  background: rgba(var(--ll-on-glass-rgb), 0.10) !important;
+  color: var(--ll-on-glass) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji[data-open="1"] {
+  color: var(--ll-brand) !important;
+}
+body[data-liuli-input-layout="telegram"] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji)):focus-visible {
+  outline: 2px solid var(--ll-brand) !important;
+  outline-offset: 2px;
+}
+body[data-liuli-input-layout="telegram"] #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji:focus-visible {
+  outline: 2px solid var(--ll-brand) !important;
+  outline-offset: -2px;
+}
+/* TG 动态发送按钮：默认隐藏，有内容时接管右侧 40px 槽位，无右侧固定钮时缩进胶囊右端 */
+#liuli-tg-send-btn {
+  display: none !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn {
+  display: flex !important;
+  position: absolute !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 2 !important;
+  width: 40px !important;
+  height: 40px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  background: var(--ll-brand) !important;
+  color: var(--ll-on-brand) !important;
+  box-shadow: 0 2px 10px rgba(var(--ll-brand-rgb), 0.34), var(--ll-card-shadow) !important;
+  transition: background-color 140ms ease, transform 120ms ease, box-shadow 140ms ease !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn svg {
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn:hover {
+  background: var(--ll-brand-hover, var(--ll-brand)) !important;
+  transform: scale(1.04) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn:active {
+  transform: scale(0.95) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn:focus-visible {
+  outline: 2px solid var(--ll-brand) !important;
+  outline-offset: 2px;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send][data-liuli-tg-send-pos="outer"] #liuli-bar-pins .liuli-bar-btn--right {
+  display: none !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send][data-liuli-tg-send-pos="inside"] #liuli-tg-send-btn {
+  right: 5px !important;
+  bottom: 5px !important;
+  width: 30px !important;
+  height: 30px !important;
+  box-shadow: 0 2px 8px rgba(var(--ll-brand-rgb), 0.32) !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send][data-liuli-tg-send-pos="inside"] #liuli-tg-send-btn svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send][data-liuli-tg-send-pos="inside"] #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji {
+  right: 41px !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  body[data-liuli-input-layout="telegram"] #liuli-func-toggle,
+  body[data-liuli-input-layout="telegram"] #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji),
+  body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group]::before {
+    background: rgb(var(--ll-acrylic)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--ll-on-glass-rgb), 0.16) !important;
+  }
+  body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] #liuli-func-toggle,
+  body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-group] #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji) {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  body[data-liuli-input-layout="telegram"] #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn {
+    background: var(--ll-brand) !important;
+    box-shadow: none !important;
+  }
+}
+
 /* 窄主窗打开独立会话时，焦点可能把横向溢出的双栏容器卷离固定导航。 */
 @media (max-width: 450px) {
   body[data-liuli-nav-pin][data-liuli-scope="main"] .container-content > .message-panel.container-content-view:not(#ll) {

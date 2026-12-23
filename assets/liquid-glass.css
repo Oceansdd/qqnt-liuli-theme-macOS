@@ -49,8 +49,11 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
 
-/* 只装饰已有菜单伪元素，避免给固定定位的子菜单建立新的定位参照。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .q-context-menu.aio-right-click-menu:not(.is-pure):not(#ll)::before {
+/* 统一接管菜单、展开工具宫格、表情面板与群机器人指令面板的 Liquid Glass 表面，去除经典噪点 */
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .q-context-menu:not(.is-pure):not(#ll)::before,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .chat-input-area > .chat-func-bar.liuli-expanded:not(#ll)::before,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .expression-panel > .expression-panel-inner:not(#ll),
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .bot-panel-wrapper:not(#ll) {
   background: var(--ll-liquid-control-bg) !important;
   backdrop-filter: var(--ll-liquid-control-blur) !important;
   -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
@@ -120,7 +123,10 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
   }
 
   body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-tb="native"]) .window-title-bar .window-control-area,
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .q-context-menu.aio-right-click-menu:not(.is-pure):not(#ll)::before {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .q-context-menu:not(.is-pure):not(#ll)::before,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .chat-input-area > .chat-func-bar.liuli-expanded:not(#ll)::before,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .expression-panel > .expression-panel-inner:not(#ll),
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .bot-panel-wrapper:not(#ll) {
     background: var(--ll-liquid-sheen), rgb(var(--ll-acrylic)) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -152,6 +158,11 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
 body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar,
 body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .nostalgic-header-main {
   --header-oldTheme-text-color: var(--ll-on-glass);
+}
+
+/* 暗色 Liquid Glass 顶部搜索框与加号钮降低底色浓度，避免比低不透明度列表厚实 */
+body:is([data-liuli-scope="main"], [data-hash="#/chat"])[data-liuli-liquid-glass][data-liuli-dark="1"] .contact-top-bar :is(.main-search .q-search__input, .contact-adder-btn) {
+  --ll-liquid-control-opacity: 0.28;
 }
 
 body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn .q-icon {
@@ -230,11 +241,14 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
 
-/* 下拉内容与子菜单使用既有浮层变量，定位外壳保持原有结构。 */
+/* 下拉内容与子菜单使用既有浮层变量，定位外壳保持原有结构 */
 body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] {
   --ll-menu-bg: var(--ll-liquid-control-bg);
   --ll-float-blur: var(--ll-liquid-control-blur);
   --ll-float-shadow: var(--ll-liquid-control-shadow);
+  --shadow_bg_top: 0 2px 8px var(--ll-liquid-depth) !important;
+  --shadow_card_rest: 0 2px 8px var(--ll-liquid-depth) !important;
+  --shadow_tooltip: 0 2px 6px var(--ll-liquid-depth) !important;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -266,7 +280,7 @@ body[data-liuli-scope="setting"][data-liuli-liquid-glass] .setting-tab .nav-item
   background: rgba(var(--ll-brand-rgb), 0.20) !important;
   box-shadow: inset 0 1px 0 var(--ll-liquid-edge) !important;
 }
-body[data-liuli-scope="setting"][data-liuli-liquid-glass] :is(.q-button, .q-pulldown-menu-button, .liuli-seg) {
+body[data-liuli-scope="setting"][data-liuli-liquid-glass] :is(.q-button, .q-pulldown-menu-button, .liuli-seg, .liuli-bar-right-select) {
   box-shadow: inset 0 1px 0 var(--ll-liquid-edge), inset 0 0 0 1px rgba(var(--ll-on-glass-rgb), 0.12) !important;
 }
 body[data-liuli-scope="setting"][data-liuli-liquid-glass] .liuli-seg__item.is-active {
@@ -431,10 +445,80 @@ body[data-liuli-liquid-glass]:not([data-liuli-input-layout="native"]) .aio .chat
   -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
+/* 琉璃（tg）与 TG 桌面（telegram）共用精修聚焦玻璃：单条柔和内边缘 + 轻微底色提亮，不叠加多余阴影或模糊。 */
+body[data-liuli-liquid-glass]:is([data-liuli-input-layout="tg"], [data-liuli-input-layout="telegram"]) .aio .chat-input-area:focus-within::before {
+  background: var(--ll-liquid-sheen), rgba(var(--ll-acrylic), calc(var(--ll-liquid-control-opacity) + 0.08)) !important;
+  box-shadow:
+    inset 0 1px 0 var(--ll-liquid-edge),
+    inset 0 0 0 1px rgba(var(--ll-on-glass-rgb), 0.16),
+    0 4px 14px var(--ll-liquid-depth) !important;
+}
+/* TG 桌面外侧圆钮沿用 Liquid Glass 通用球面材质，仅补充悬停/展开与框内表情透明规则。 */
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay :is(#liuli-func-toggle, .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji)):is(:hover, [data-open="1"]) {
+  background: var(--ll-liquid-sheen), rgba(var(--ll-brand-rgb), 0.28) !important;
+  box-shadow: var(--ll-liquid-control-shadow) !important;
+  color: var(--ll-on-glass) !important;
+}
+/* TG 左侧多工具药丸组在 Liquid Glass 下共用球面玻璃底，内部按钮去重框避免玻璃叠玻璃 */
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group]::before {
+  background: var(--ll-liquid-control-bg) !important;
+  backdrop-filter: var(--ll-liquid-control-blur) !important;
+  -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
+  box-shadow: var(--ll-liquid-control-shadow) !important;
+}
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji)) {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  color: var(--ll-on-glass) !important;
+}
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji)):hover {
+  background: rgba(var(--ll-on-glass-rgb), 0.14) !important;
+  box-shadow: none !important;
+  color: var(--ll-on-glass) !important;
+}
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji))[data-open="1"] {
+  background: rgba(var(--ll-brand-rgb), 0.24) !important;
+  box-shadow: none !important;
+  color: var(--ll-brand) !important;
+}
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji {
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: var(--ll-on-glass-2) !important;
+}
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji:is(:hover, [data-open="1"]) {
+  background: rgba(var(--ll-on-glass-rgb), 0.10) !important;
+  color: var(--ll-on-glass) !important;
+}
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji[data-open="1"] {
+  color: var(--ll-brand) !important;
+}
+/* TG 动态发送按钮在 Liquid Glass 下保持品牌色实底并叠加高光边缘 */
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn {
+  background: var(--ll-liquid-sheen), var(--ll-brand) !important;
+  color: var(--ll-on-brand) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 3px 12px rgba(var(--ll-brand-rgb), 0.38) !important;
+}
 @media (prefers-reduced-transparency: reduce) {
   body[data-liuli-liquid-glass]:not([data-liuli-input-layout="native"]) .aio .chat-input-area::before {
     background: rgb(var(--ll-acrylic)) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+  }
+  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group]::before {
+    background: rgb(var(--ll-acrylic)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay:not([data-liuli-tg-group]) :is(#liuli-func-toggle, .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji)):is(:hover, [data-open="1"]),
+  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] .liuli-bar-btn--right:is(:hover, [data-open="1"]) {
+    background: rgb(var(--ll-acrylic)) !important;
+  }
+  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn {
+    background: var(--ll-brand) !important;
   }
 }

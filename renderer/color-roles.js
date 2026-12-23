@@ -134,6 +134,7 @@ export function buildRoleControls(host, onChange) {
 
     // 预览：直接用 body 上的气泡变量，改了立刻看得到
     const pv = el("div", "liuli-roles-preview");
+    pv.dataset.liuliOnlyChat = "tg tim";
     const other = el("div", "liuli-roles-bubble liuli-roles-bubble--other", "对方的消息");
     const self = el("div", "liuli-roles-bubble liuli-roles-bubble--self");
     self.appendChild(document.createTextNode("自己的消息 "));
@@ -145,6 +146,8 @@ export function buildRoleControls(host, onChange) {
     const segs = {};
     ROLE_SLOTS.forEach(slot => {
         const row = el("div", "liuli-wp-fit liuli-mode-row liuli-roles-row");
+        const chatOnly = slot.key === "self" || slot.key === "others";
+        if (chatOnly) row.dataset.liuliOnlyChat = "tg tim";
         row.appendChild(el("span", "", slot.label));
         const seg = el("div", "liuli-seg liuli-roles-seg");
         slot.options.forEach(([val, text]) => {
@@ -163,7 +166,9 @@ export function buildRoleControls(host, onChange) {
         segs[slot.key] = seg;
         row.appendChild(seg);
         box.appendChild(row);
-        box.appendChild(el("div", "liuli-field__hint", slot.hint));
+        const hint = el("div", "liuli-field__hint", slot.hint);
+        if (chatOnly) hint.dataset.liuliOnlyChat = "tg tim";
+        box.appendChild(hint);
     });
     const reset = el("div", "liuli-field__hint liuli-lo-reset", "恢复默认配色");
     reset.addEventListener("click", () => {

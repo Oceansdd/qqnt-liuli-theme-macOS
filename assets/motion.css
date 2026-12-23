@@ -104,6 +104,9 @@ body .expression-panel .sticker-panel {
   animation: liuli-pop-in var(--ll-dur) var(--ll-ease) backwards;
   transform-origin: bottom left;
 }
+body[data-liuli-input-layout="telegram"] .expression-panel .sticker-panel {
+  transform-origin: bottom right !important;
+}
 
 /* ── 2. 工具栏面板：整体上浮 + 按钮错落出现 ── */
 @keyframes liuli-tool-in {

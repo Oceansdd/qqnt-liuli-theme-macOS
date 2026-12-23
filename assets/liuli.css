@@ -19,7 +19,7 @@
 /* ── 材质令牌：全站唯一来源 ── */
 :root {
   --ll-material-opacity: 0.55;
-  --ll-material-blur: blur(18px) saturate(1.6);
+  --ll-material-blur: blur(18px) saturate(1.2);
 
   /* DSH 的亚克力底（固定值，不跟 M3 走） */
   --ll-acrylic: 221, 229, 237;
@@ -69,9 +69,15 @@ body[data-liuli-dark="1"] {
  * 0. 基础
  * ════════════════════════════════════════════════════════════ */
 
-body {
-  font-family: "MiSans", "Inter", "Space Grotesk", "Segoe UI", system-ui,
-    -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+/* 默认、单类缺省和预览共用一套顺序，由系统按字形回退。 */
+:root {
+  --ll-default-font: "SF Pro", "Segoe UI", "PingFang SC", system-ui,
+    "Microsoft YaHei UI", "Microsoft YaHei", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  --ll-mono-font: "SF Mono", Menlo, "Cascadia Code", Consolas, monospace;
+}
+
+body[data-liuli-scope] {
+  font-family: var(--ll-default-font);
   background-color: transparent !important;
 }
 
@@ -105,21 +111,21 @@ body::after {
  * 1. 承载层：唯一允许挂玻璃的 5 个容器
  * ════════════════════════════════════════════════════════════ */
 
-.ll-glass-layer,
-.container-sidebar,
-.recent-contact,
+body[data-liuli-scope] .ll-glass-layer,
+body[data-liuli-scope] .container-sidebar,
+body[data-liuli-scope] .recent-contact,
 /* .chat-header（群聊标题栏）刻意不加材质，保持通透 */
 /* .chat-input-area 也不加：backdrop-filter 会让它内部的 .msg-input
  * （ProseMirror 编辑器）在某些层叠条件下完全不绘制，
  * 表现就是「输入框消失」。输入区的背景改由 input-bar.css 单独给。 */
-.right-sidebar,
+body[data-liuli-scope] .right-sidebar,
 /* 右栏承载层：.group-box (180x800) 同时覆盖群公告与群成员，
  * 只挂这一块材质；里面的 .group-notice / .group-member / .group-user 全透明。 */
-.group-box,
+body[data-liuli-scope] .group-box,
 /* 左下角用户资料卡。必须排除 .topbar-profile —— 顶部标题栏里那个同名元素
  * 宽 1797px，一起加材质会变成横贯窗口的玻璃长条。 */
-.user-profile-card:not(.topbar-profile),
-.fs-panel {
+body[data-liuli-scope] .user-profile-card:not(.topbar-profile),
+body[data-liuli-scope] .fs-panel {
   background: rgba(var(--ll-acrylic), var(--ll-material-opacity)) !important;
   backdrop-filter: var(--ll-material-blur) !important;
   -webkit-backdrop-filter: var(--ll-material-blur) !important;
@@ -132,32 +138,32 @@ body::after {
  *    （嵌套层必须连 backdrop-filter 一起清掉，否则仍是双层玻璃）
  * ════════════════════════════════════════════════════════════ */
 
-#app,
-.global-container,
-.container-content,
-.message-panel,
-.container-content-view,
-.two-col-layout,
-.two-col-layout__aside,
-.two-col-layout__main,
-.aio,
-.group-chat,
-.chat-msg-area,
-.message-panel__content,
+body[data-liuli-scope] #app,
+body[data-liuli-scope] .global-container,
+body[data-liuli-scope] .container-content,
+body[data-liuli-scope] .message-panel,
+body[data-liuli-scope] .container-content-view,
+body[data-liuli-scope] .two-col-layout,
+body[data-liuli-scope] .two-col-layout__aside,
+body[data-liuli-scope] .two-col-layout__main,
+body[data-liuli-scope] .aio,
+body[data-liuli-scope] .group-chat,
+body[data-liuli-scope] .chat-msg-area,
+body[data-liuli-scope] .message-panel__content,
 
 /* 承载层内部的嵌套层 —— 玻璃叠玻璃的主要来源 */
-.sidebar-nav,
-.sidebar-wrapper,
-.nav,
+body[data-liuli-scope] .sidebar-nav,
+body[data-liuli-scope] .sidebar-wrapper,
+body[data-liuli-scope] .nav,
 /* 右栏内部：材质统一由 .group-box 承载 */
-.group-panel,
-.group-box__container,
-.group-box__wrapper,
-.group-notice,
-.group-member,
-.group-user,
-.group-user-list,
-.recent-contact .viewport-list {
+body[data-liuli-scope] .group-panel,
+body[data-liuli-scope] .group-box__container,
+body[data-liuli-scope] .group-box__wrapper,
+body[data-liuli-scope] .group-notice,
+body[data-liuli-scope] .group-member,
+body[data-liuli-scope] .group-user,
+body[data-liuli-scope] .group-user-list,
+body[data-liuli-scope] .recent-contact .viewport-list {
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -303,14 +309,12 @@ body[data-liuli-dark="0"] .q-tag--orange .title {
 .chat-msg-area {
   text-shadow: 0 1px 2px rgba(var(--ll-shadow-rgb), 0.4);
 }
-/* 亮色主题：直接压壁纸的字是深色，黑色投影只会让字糊进暗处。
- * 改成底色（--ll-halo-rgb，浅色）的光晕，把字周围提亮。
- * 注意：不能用 --ll-veil-rgb —— 它以后可能被用户设成黑色。 */
+/* 浅色主题保留轻量投影，不使用白色外发光 */
 body[data-liuli-dark="0"] .chat-msg-area,
 body[data-liuli-dark="0"] .msg-time,
 body[data-liuli-dark="0"] [class*="msg-time"],
 body[data-liuli-dark="0"] .message-container [class*="time"] {
-  text-shadow: 0 0 2px rgba(var(--ll-halo-rgb, 255, 255, 255), 0.9), 0 0 6px rgba(var(--ll-halo-rgb, 255, 255, 255), 0.7);
+  text-shadow: 0 1px 2px rgba(var(--ll-shadow-rgb), 0.22);
 }
 /* 浅色模式的发送者名称使用轻微投影。 */
 body[data-liuli-dark="0"] .message-container .user-name,
@@ -362,8 +366,7 @@ body[data-liuli-dark="0"] .message-container .user-name * {
  * 6. 品牌与状态
  * ════════════════════════════════════════════════════════════ */
 
-a,
-.link {
+body[data-liuli-scope] :is(a, .link) {
   color: var(--ll-brand) !important;
 }
 
@@ -378,9 +381,7 @@ a,
  * 7. 弹层
  * ════════════════════════════════════════════════════════════ */
 
-.q-context-menu,
-.q-dialog,
-[class*="popover"] {
+body[data-liuli-scope] :is(.q-context-menu, .q-dialog, [class*="popover"]) {
   background: rgba(var(--ll-acrylic-high), 0.94) !important;
   backdrop-filter: blur(28px) saturate(1.8) !important;
   -webkit-backdrop-filter: blur(28px) saturate(1.8) !important;

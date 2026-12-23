@@ -130,7 +130,9 @@ function layoutStrings(value) {
 function normalizeLayout(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const num = Number(value.barPinned);
+    // 透传未知旧键，仅规范化已知布局字段以保持配置向后兼容
     return {
+        ...value,
         menuCompact: value.menuCompact === true,
         menuOrder: layoutStrings(value.menuOrder),
         barOrder: layoutStrings(value.barOrder),
@@ -144,6 +146,7 @@ function normalizeLayout(value) {
 function normalizeSeen(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     return {
+        ...value,
         menu: layoutStrings(value.menu),
         bar: layoutStrings(value.bar),
         nav: layoutStrings(value.nav)
@@ -354,7 +357,7 @@ const CHAT_FONT_RANGES = {
     "liuli-chat-tag-size": [9, 14]
 };
 const APPEARANCE_KEYS = Object.freeze([
-    "liuli-color-roles", "liuli-md-render", "liuli-font", "liuli-dsh-mode", "liuli-material", "liuli-chat-backdrop", "liuli-chat-style", "liuli-bubble-size", "liuli-hide-image-names", "liuli-color-source", "liuli-group-owner-color", "liuli-group-admin-color",
+    "liuli-color-roles", "liuli-md-render", "liuli-font", "liuli-font-set", "liuli-dsh-mode", "liuli-material", "liuli-chat-backdrop", "liuli-chat-style", "liuli-bubble-size", "liuli-hide-image-names", "liuli-color-source", "liuli-group-owner-color", "liuli-group-admin-color",
     "liuli-group-title-color", "liuli-group-owner-color-text", "liuli-group-admin-color-text",
     "liuli-group-title-color-text", "liuli-input-layout", "liuli-hide-empty-logo", "liuli-sender-color", "liuli-selection-strength", "liuli-pin-group", "liuli-pin-color",
     "liuli-pin-collapsed", ...Object.keys(CHAT_FONT_RANGES)
@@ -381,7 +384,7 @@ function validateAppearance(key, raw) {
         return raw.toUpperCase();
     }
     if (key === "liuli-input-layout") {
-        if (!["tg", "native"].includes(raw)) throw new Error("invalid input layout");
+        if (!["tg", "native", "telegram"].includes(raw)) throw new Error("invalid input layout");
         return raw;
     }
     if (key === "liuli-color-source") {
@@ -420,6 +423,21 @@ function validateAppearance(key, raw) {
             !Number.isFinite(value.blur) || value.blur < 0 || value.blur > 40)
             throw new Error("invalid chat backdrop");
         return JSON.stringify({ opacity: value.opacity, blur: value.blur });
+    }
+    if (key === "liuli-font-set") {
+        if (raw.length > 1024) throw new Error("font set too large");
+        const fonts = JSON.parse(raw);
+        if (!fonts || typeof fonts !== "object" || Array.isArray(fonts)) throw new Error("invalid font set");
+        for (const [script, face] of Object.entries(fonts)) {
+            if (!["latin", "zh"].includes(script) || !face?.family || !face.regular)
+                throw new Error("invalid font selection");
+            for (const [field, name] of Object.entries(face)) {
+                if (!["family", "regular", "bold"].includes(field) || typeof name !== "string" ||
+                    !name.trim() || name.length > 128 || /["'\\;{}<>\x00-\x1f]/.test(name))
+                    throw new Error("invalid font face");
+            }
+        }
+        return JSON.stringify(fonts);
     }
     if (key === "liuli-font") {
         if (raw.length > 64 || /["'\\;{}<>\x00-\x1f]/.test(raw)) throw new Error("invalid font name");

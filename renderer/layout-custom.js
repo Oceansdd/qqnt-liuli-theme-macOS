@@ -102,7 +102,8 @@ function hydrateLayout() {
 export function loadLayout() {
     const raw = readStorageObject(KEY) || layoutCache || {};
     const cfg = Object.assign({}, DEFAULTS, raw);
-    cfg.navHidden = [...new Set(cfg.navHidden.map(stableNavKey))];
+    const navHidden = Array.isArray(cfg.navHidden) ? cfg.navHidden : [];
+    cfg.navHidden = [...new Set(navHidden.map(stableNavKey))];
     return cfg;
 }
 function saveLayout(cfg) {
@@ -115,7 +116,9 @@ function saveLayout(cfg) {
 function loadSeen() {
     const raw = readStorageObject(SEEN_KEY) || seenCache || {};
     const seen = Object.assign({ menu: [], bar: [], nav: [] }, raw);
-    seen.nav = [...new Set(seen.nav.map(stableNavKey))];
+    seen.menu = Array.isArray(seen.menu) ? seen.menu : [];
+    seen.bar = Array.isArray(seen.bar) ? seen.bar : [];
+    seen.nav = [...new Set((Array.isArray(seen.nav) ? seen.nav : []).map(stableNavKey))];
     return seen;
 }
 function remember(kind, labels) {
@@ -165,6 +168,44 @@ export function applyMenu(menu) {
         const k = order.indexOf(labels[i]);
         it.style.setProperty("order", String(k >= 0 ? k : 500 + i));
     });
+    // 复读等插件项撑高菜单或靠近底边右键时，直接微调 top/left 避免「删除」被窗口底边裁切；
+    // 不用 transform/translate，避免破坏内部 position:fixed 子菜单的定位基准。
+    const pad = 10;
+    const r = menu.getBoundingClientRect();
+    if (r.height > 0 && r.width > 0) {
+        const stickers = menu.querySelector(":scope > .menu-stickers-wrapper");
+        const sr = stickers ? stickers.getBoundingClientRect() : null;
+        const visualTop = sr && sr.height > 0 ? Math.min(r.top, sr.top) : r.top;
+        const visualBottom = Math.max(r.bottom, sr ? sr.bottom : r.bottom);
+        let dy = 0;
+        if (visualBottom > window.innerHeight - pad) {
+            dy = (window.innerHeight - pad) - visualBottom;
+            if (visualTop + dy < pad) dy = pad - visualTop;
+        } else if (visualTop < pad) {
+            dy = pad - visualTop;
+        }
+        if (Math.abs(dy) >= 1) {
+            const curTop = parseFloat(getComputedStyle(menu).top);
+            if (Number.isFinite(curTop)) {
+                menu.style.setProperty("top", Math.round(curTop + dy) + "px", "important");
+            }
+        }
+        const visualLeft = Math.min(r.left, sr && sr.width > 0 ? sr.left : r.left);
+        const visualRight = Math.max(r.right, sr ? sr.right : r.right);
+        let dx = 0;
+        if (visualRight > window.innerWidth - pad) {
+            dx = (window.innerWidth - pad) - visualRight;
+            if (visualLeft + dx < pad) dx = pad - visualLeft;
+        } else if (visualLeft < pad) {
+            dx = pad - visualLeft;
+        }
+        if (Math.abs(dx) >= 1) {
+            const curLeft = parseFloat(getComputedStyle(menu).left);
+            if (Number.isFinite(curLeft)) {
+                menu.style.setProperty("left", Math.round(curLeft + dx) + "px", "important");
+            }
+        }
+    }
 }
 
 function watchMenus() {
@@ -238,11 +279,31 @@ export function applyBar(width = getActiveInputArea()?.querySelector(".msg-input
     if (width <= 0) return null;
     const lay = barLayout();
     const available = new Set(icons.map(({ label }) => label));
-    // 左侧 52px 包含「更多」和留白，右侧 50px 留给发送键，正文至少留 80px。
-    const buttonSpace = width - 52 - 50 - 80;
-    const right = buttonSpace >= 32 && available.has(lay.right) ? lay.right : "";
-    const leftSlots = Math.max(0, Math.floor((buttonSpace - (right ? 32 : 0)) / 32));
-    const left = lay.pinned.filter(label => available.has(label)).slice(0, leftSlots);
+    const telegram = document.body.dataset.liuliInputLayout === "telegram";
+    let right = "";
+    let left = [];
+    if (telegram) {
+        // 左侧基础 65px（40px 回形针 + 10px 间距 + 15px 胶囊内边距），右侧无发送键留 15px，正文至少留 80px
+        const buttonSpace = width - 65 - 15 - 80;
+        right = buttonSpace >= 50 && available.has(lay.right) ? lay.right : "";
+        let rem = buttonSpace - (right ? 50 : 0);
+        let outerLeft = 0;
+        for (const label of lay.pinned) {
+            if (!available.has(label)) continue;
+            // 表情放在胶囊内右侧（34px），其余左固定工具并入左侧药丸组（首项增量 38px，后续每项 36px）
+            const cost = label === "表情" ? 34 : (outerLeft === 0 ? 38 : 36);
+            if (rem < cost) continue;
+            rem -= cost;
+            if (label !== "表情") outerLeft++;
+            left.push(label);
+        }
+    } else {
+        // 左侧 52px 包含「更多」和留白，右侧 50px 留给发送键，正文至少留 80px。
+        const buttonSpace = width - 52 - 50 - 80;
+        right = buttonSpace >= 32 && available.has(lay.right) ? lay.right : "";
+        const leftSlots = Math.max(0, Math.floor((buttonSpace - (right ? 32 : 0)) / 32));
+        left = lay.pinned.filter(label => available.has(label)).slice(0, leftSlots);
+    }
     icons.forEach((x, i) => {
         const pin = x.label === right || left.includes(x.label);
         x.el.classList.toggle("liuli-pinned", pin);
@@ -447,6 +508,8 @@ export function buildLayoutControls(host, expanded = new Set()) {
 
     /* 输入框 */
     const inputGroup = addSettingsGroup(host, "输入框按钮", "按钮数量与排序", expanded.has("输入框按钮"));
+    const inputCard = inputGroup.closest("details");
+    if (inputCard) inputCard.dataset.liuliOnlyInput = "tg telegram";
     const lay = barLayout();
     const barItems = lay.leftOrder.slice();
     if (!cfg.barOrder || !cfg.barOrder.length) cfg.barOrder = lay.order.slice();
@@ -500,6 +563,10 @@ export function buildLayoutControls(host, expanded = new Set()) {
     const resetBar = el("div", "liuli-field__hint liuli-lo-reset", "恢复默认");
     resetBar.addEventListener("click", () => { cfg.barOrder = []; cfg.barPinned = 1; cfg.barRight = ""; save(); rebuild(); });
     inputGroup.appendChild(resetBar);
+    if (inputCard) {
+        const inputLayout = document.body.dataset.liuliInputLayout || "tg";
+        inputCard.hidden = !inputCard.dataset.liuliOnlyInput.split(" ").includes(inputLayout);
+    }
 
     /* 左侧边栏 */
     const navGroup = addSettingsGroup(host, "左侧边栏", "导航栏与按钮显隐", expanded.has("左侧边栏"));

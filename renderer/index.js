@@ -6,6 +6,7 @@
 
 const SLUG = "liuli-dsh-theme";
 import "./pin-groups.js";
+import { FONT_SET_KEY, llApplyFont, buildFontControls } from "./font-picker.js";
 import { installLayout, applyBar, nativeBarItem, getActiveInputArea, isInputRendered, applyAll as llLayoutPass, buildLayoutSection, addSettingsGroup } from "./layout-custom.js";
 import { installArkExternal } from "./ark-external.js";
 import { ROLE_KEY, loadRoles, roleVars, accentPalette, buildRoleControls } from "./color-roles.js";
@@ -17,6 +18,11 @@ import {
     collectDiagnostics, getErrors, getErrorCount, buildExportPayload, setImageRatioReader,
     noteThemeFailure, notePanelBuild
 } from "./diag.js";
+import { installAvatarStick } from "./stick-avatars.js";
+import { initSideLists, installSideListObserver, llWatchContactList } from "./side-lists.js";
+import {
+    moveSenderIntoBubble, liuliMessagePass, installMessageObserver, markThemeDirty, installThemePasses
+} from "./theme-passes.js";
 beginBoot();
 installDiagRuntime();
 const ASSET_BASE = "local://profile/plugins/" + SLUG + "/assets/";
@@ -364,7 +370,7 @@ function normalizeColors() {
                 el.dataset.liuliColor = "1";
                 el.style.setProperty("color", mapped, "important");
             }
-            if ((i & 63) === 0 && performance.now() - t0 > 8) return;
+            if ((i & 63) === 0 && performance.now() - t0 > 8) return true; // 下轮继续处理尚未检查的节点
         }
     } catch (e) { /* 静默 */ }
 }
@@ -503,8 +509,8 @@ function saveSettings(cfg) {
 const LL_RESET_KNOWN_KEYS = [
     "liuli-layout", "liuli-layout-seen", "liuli-dsh-mode", "liuli-dsh-wallpaper",
     "liuli-dsh-wallpaper-rev", "liuli-dsh-main-viewport", "liuli-settings-tab",
-    "liuli-md-render", "liuli-font", "liuli-dsh-settings", "liuli-color-roles",
-    "liuli-wp-advice-dismissed", "liuli-material"
+    "liuli-md-render", "liuli-font", FONT_SET_KEY, "liuli-dsh-settings", "liuli-color-roles",
+    "liuli-wp-advice-dismissed", "liuli-material", "liuli-input-layout"
 ];
 
 /* ---------- macOS 文字 + 配色设置文件持久化 ----------
@@ -517,6 +523,7 @@ const LL_BUBBLE_SIZE_KEY = "liuli-bubble-size";
 const LL_CHAT_STYLE_KEY = "liuli-chat-style";
 const LL_CHAT_STYLES = [["tg", "TG"], ["classic", "原版"], ["tim", "TIM"]];
 const LL_INPUT_LAYOUT_KEY = "liuli-input-layout";
+const LL_INPUT_LAYOUTS = [["native", "QQ"], ["tg", "琉璃"], ["telegram", "TG"]];
 const LL_HIDE_EMPTY_LOGO_KEY = "liuli-hide-empty-logo";
 const LL_GROUP_COLORS = [
     { key: "liuli-group-title-color", role: "title", label: "群头衔", fallback: "--ll-acrylic" },
@@ -535,7 +542,7 @@ const LL_PIN_COLOR_KEY = "liuli-pin-color";
 const LL_PIN_COLLAPSED_KEY = "liuli-pin-collapsed";
 const LL_PIN_KEYS = [LL_PIN_GROUP_KEY, LL_PIN_COLOR_KEY, LL_PIN_COLLAPSED_KEY];
 const LL_CHAT_EXTRA_KEYS = [LL_SELECTION_STRENGTH_KEY, LL_SENDER_COLOR_KEY, LL_HIDE_EMPTY_LOGO_KEY, ...LL_CHAT_FONT_FIELDS.map(({ key }) => key), ...LL_GROUP_COLORS.flatMap(({ key }) => [key, key + "-text"])];
-const LL_APPEARANCE_KEYS = ["liuli-color-roles", "liuli-md-render", "liuli-font", "liuli-dsh-mode", LL_MATERIAL_KEY, "liuli-chat-backdrop", LL_CHAT_STYLE_KEY, LL_BUBBLE_SIZE_KEY, LL_HIDE_IMAGE_NAMES_KEY, LL_COLOR_SOURCE_KEY, LL_INPUT_LAYOUT_KEY, ...LL_CHAT_EXTRA_KEYS, ...LL_PIN_KEYS];
+const LL_APPEARANCE_KEYS = ["liuli-color-roles", "liuli-md-render", "liuli-font", FONT_SET_KEY, "liuli-dsh-mode", LL_MATERIAL_KEY, "liuli-chat-backdrop", LL_CHAT_STYLE_KEY, LL_BUBBLE_SIZE_KEY, LL_HIDE_IMAGE_NAMES_KEY, LL_COLOR_SOURCE_KEY, LL_INPUT_LAYOUT_KEY, ...LL_CHAT_EXTRA_KEYS, ...LL_PIN_KEYS];
 let llAppearanceEditVersion = 0;
 let llAppearanceSubscribed = false;
 const llAppearancePending = new Set();
@@ -722,7 +729,7 @@ function llApplyModeSettings() {
 function applySettings(cfg, broadcast) {
     const b = document.body;
     llModeCfg = llNormalizeSettings(cfg);
-    b.style.setProperty("--ll-material-blur", "blur(" + llModeCfg.blur + "px) saturate(1.6)");
+    b.style.setProperty("--ll-material-blur", "blur(" + llModeCfg.blur + "px) saturate(1.2)");
     b.style.setProperty("--ll-material-opacity", String(llModeCfg.opacity));
     b.style.setProperty("--ll-glow-strength", String(llModeCfg.glow));
     b.style.setProperty("--ll-gloss-strength", String(llModeCfg.glow));
@@ -949,6 +956,15 @@ const ICON_EMOJI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
     'stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line>' +
     '<line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+const ICON_CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.4 11.7 20a5.6 5.6 0 0 1-8-8l9-9a4 4 0 0 1 5.7 5.7l-9 9a2.3 2.3 0 0 1-3.3-3.3L14 6.6"></path></svg>';
+const ICON_STICKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-16 12 12)">' +
+    '<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5"></rect>' +
+    '<path d="M8.5 9v1m7-1v1" stroke-width="2.6"></path>' +
+    '<path d="M7.2 13.7q4.6 4.1 9.7-.1m-5 2.1c1.7 4.7 6 3 5.2-1.5"></path></g></svg>';
+const ICON_SEND = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+    '<path transform="rotate(-24 12 12)" d="M3.4 20.4 20.85 12.92a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"></path></svg>';
 
 function buildInputOverlay() {
     var overlay = document.getElementById("liuli-input-overlay");
@@ -957,7 +973,7 @@ function buildInputOverlay() {
     overlay = document.createElement("div");
     overlay.id = "liuli-input-overlay";
     overlay.style.cssText = [
-        "position:fixed", "z-index:9999", "display:none", "align-items:center",
+        "position:fixed", "z-index:130", "display:none", "align-items:center",
         "gap:4px", "pointer-events:none"
     ].join(";");
 
@@ -977,63 +993,384 @@ function buildInputOverlay() {
     more.addEventListener("click", function (e) {
         e.stopPropagation();
         e.preventDefault();
-        // 悬停已经展开，点击只负责"保持展开"，不再 toggle（否则悬停后一点反而收起）
+        // 若表情或机器人指令面板正开着，主动点击「更多」时先互斥关闭它们再展开小窗
+        if (llHasInputPopupOpen()) llCloseOtherInputPopups();
+        // 悬停已经展开，点击只负责保持展开，不再 toggle
         setExpanded(true);
+    });
+
+    // TG 输入内容时动态切换的纸飞机发送按钮（兼容 macOS 默认无 .operation 节点）
+    var sendBtn = document.createElement("button");
+    sendBtn.id = "liuli-tg-send-btn";
+    sendBtn.className = "liuli-tg-send-btn";
+    sendBtn.type = "button";
+    sendBtn.title = "发送";
+    sendBtn.setAttribute("aria-label", "发送");
+    sendBtn.innerHTML = ICON_SEND;
+    sendBtn.addEventListener("mousedown", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    });
+    sendBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        llCollapseExpandedFuncBars();
+        llTriggerSend(getActiveInputArea());
+        requestAnimationFrame(mountInputBar);
+        setTimeout(mountInputBar, 80);
     });
 
     // 「更多」在左、「表情」在右（用户要求对调）
     overlay.appendChild(more);
     overlay.appendChild(pins);
+    overlay.appendChild(sendBtn);
     document.body.appendChild(overlay);
 
-    // 指向展开：悬停 + 打开工具栏；离开按钮和工具栏 250ms 后收起。
-    // 工具栏节点会被 Vue 重建，所以每次都重新查询，监听挂在 document 上。
-    var hoverTimer = 0;
+    // 指向展开：悬停 + 打开工具栏，离开按钮和工具栏 250ms 后收起
     function setExpanded(open) {
-        var bar = getActiveInputArea()?.querySelector(".chat-func-bar");
-        if (!bar) return;
-        // 按钮状态先同步：工具栏节点可能被 Vue 重建，下面提前 return 时按钮也不能停在 ×
-        more.dataset.open = open ? "1" : "0";
-        more.title = open ? "收起" : "更多";
-        if (open) { llLabelFuncBar(bar); applyBar(); }
-        if (bar.classList.contains("liuli-expanded") === open) return;
-        bar.classList.toggle("liuli-expanded", open);
-        var area = getActiveInputArea();
-        if (area) {
-            if (open) area.style.setProperty("z-index", "40", "important");
-            else area.style.removeProperty("z-index");
+        clearTimeout(llFuncHoverTimer);
+        if (!open) {
+            llCollapseExpandedFuncBars();
+            return;
         }
+        var area = getActiveInputArea();
+        var bar = area?.querySelector(".chat-func-bar");
+        if (!bar) return;
+        llCollapseExpandedFuncBars(area);
+        llClearExpressionPanelShift();
+        // 按钮状态先同步：工具栏节点可能被 Vue 重建，下面提前 return 时按钮也不能停在 ×
+        more.dataset.open = "1";
+        more.title = "收起";
+        llLabelFuncBar(bar);
+        applyBar();
+        if (bar.classList.contains("liuli-expanded")) return;
+        bar.classList.add("liuli-expanded");
+        if (area) area.style.setProperty("z-index", "40", "important");
     }
     function isHoverZone(t) {
         if (!t || !t.closest) return false;
-        return !!(t.closest("#liuli-func-toggle") || t.closest(".chat-func-bar.liuli-expanded"));
+        return !!(t.closest("#liuli-func-toggle") ||
+            t.closest(".chat-func-bar.liuli-expanded") ||
+            t.closest(".expression-panel-inner.recent-used"));
     }
     document.addEventListener("mouseover", function (e) {
         if (isHoverZone(e.target)) {
-            clearTimeout(hoverTimer);
-            if (e.target.closest("#liuli-func-toggle")) setExpanded(true);
+            clearTimeout(llFuncHoverTimer);
+            // 表情或机器人指令面板开着时，鼠标划过「更多」不误触悬停展开
+            if (e.target.closest("#liuli-func-toggle") && !llHasInputPopupOpen()) setExpanded(true);
+            // 状态 1：「更多」宫格内悬停表情时，将 5×3 快捷面板定位到「更多」右侧（窄窗自动上移）
+            var menuExpr = e.target.closest(".chat-func-bar.liuli-expanded #id-func-bar-expression, .chat-func-bar.liuli-expanded .bar-icon");
+            if (menuExpr && (menuExpr.id === "id-func-bar-expression" || menuExpr.querySelector(":scope > .icon-item[aria-label='表情']"))) {
+                var exprArea = menuExpr.closest(".chat-input-area");
+                var exprBar = menuExpr.closest(".chat-func-bar.liuli-expanded");
+                if (exprArea && exprBar) llTrackRecentEmoji(exprArea, exprBar, "menu");
+            }
         }
     }, true);
     document.addEventListener("mouseout", function (e) {
         if (!isHoverZone(e.target)) return;
         if (isHoverZone(e.relatedTarget)) return;
-        clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(function () { setExpanded(false); }, 250);
+        clearTimeout(llFuncHoverTimer);
+        llFuncHoverTimer = setTimeout(function () { setExpanded(false); }, 250);
     }, true);
 
-    // 点别处收起工具栏
+    // 点工具栏里的功能按钮（非下拉箭头与子菜单）后自动收起宫格，并同步语音录制等输入态
+    document.addEventListener("click", function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest(".expression-panel-inner.recent-used .stickers-item")) {
+            llClearRecentEmojiPos();
+            setTimeout(function () { setExpanded(false); }, 0);
+            requestAnimationFrame(function () { mountInputBar(); llSyncTgSend(); });
+            setTimeout(function () { mountInputBar(); llSyncTgSend(); }, 60);
+            return;
+        }
+        var barItem = t.closest(".chat-func-bar.liuli-expanded .icon-item");
+        if (barItem && !t.closest(".arrow, .bar-more-menu")) {
+            var isExpr = barItem.getAttribute("aria-label") === "表情" || !!barItem.closest("#id-func-bar-expression");
+            var area = isExpr ? barItem.closest(".chat-input-area") : null;
+            var hadRecent = isExpr && !!(area && area.querySelector(".expression-panel-inner.recent-used"));
+            if (isExpr) {
+                llClearRecentEmojiPos(area);
+                llClearExpressionPanelShift();
+            }
+            setTimeout(function () { setExpanded(false); }, 0);
+            if (isExpr && area) {
+                setTimeout(function () { llEnsureFullExpressionPanel(area, hadRecent); }, 40);
+            }
+            requestAnimationFrame(mountInputBar);
+            setTimeout(mountInputBar, 60);
+            return;
+        }
+        if (t.closest(".audio-msg-input .link-btn")) {
+            requestAnimationFrame(mountInputBar);
+            setTimeout(mountInputBar, 60);
+        }
+    }, true);
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && document.querySelector(".chat-input-area[data-liuli-audio-input]")) {
+            requestAnimationFrame(mountInputBar);
+            setTimeout(mountInputBar, 60);
+        }
+    }, true);
+
+    // 点别处或点表情／固定按钮时立即收起工具栏，避免小窗滞留被表情面板压住
     document.addEventListener("mousedown", function (e) {
-        var bar = getActiveInputArea()?.querySelector(".chat-func-bar");
-        if (!bar || !bar.classList.contains("liuli-expanded")) return;
-        if (bar.contains(e.target) || more.contains(e.target) || emoji.contains(e.target)) return;
-        bar.classList.remove("liuli-expanded");
-        more.dataset.open = "0";
-        more.title = "更多";
-        var area = getActiveInputArea();
-        if (area) area.style.removeProperty("z-index");
+        var bar = document.querySelector(".chat-func-bar.liuli-expanded");
+        if (!bar) return;
+        if (bar.contains(e.target) || more.contains(e.target) || e.target.closest?.(".expression-panel-inner.recent-used")) return;
+        llCollapseExpandedFuncBars();
+    }, true);
+
+    // 委托同步 TG 动态发送按钮状态，避免新增全局观察器或轮询
+    ["input", "compositionend", "paste", "cut", "drop"].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            if (document.body.dataset.liuliInputLayout !== "telegram") return;
+            if (!e.target || !e.target.closest || !e.target.closest(".chat-input-area")) return;
+            llSyncTgSend();
+            requestAnimationFrame(function () { llSyncTgSend(); });
+        }, true);
+    });
+    document.addEventListener("keydown", function (e) {
+        if (document.body.dataset.liuliInputLayout !== "telegram") return;
+        if (!e.target || !e.target.closest || !e.target.closest(".chat-input-area")) return;
+        if (e.key === "Enter" || e.key === "Backspace" || e.key === "Delete") {
+            requestAnimationFrame(function () { llSyncTgSend(); });
+            if (e.key === "Enter") setTimeout(function () { llSyncTgSend(); }, 60);
+        }
+    }, true);
+    document.addEventListener("click", function (e) {
+        if (document.body.dataset.liuliInputLayout !== "telegram") return;
+        if (!e.target || !e.target.closest || !e.target.closest(".expression-panel")) return;
+        requestAnimationFrame(function () { llSyncTgSend(); });
+        setTimeout(function () { llSyncTgSend(); }, 60);
     }, true);
 
     return overlay;
+}
+
+let llFuncHoverTimer = 0;
+function llIsExpressionPanelOpen() {
+    return [...document.querySelectorAll(".expression-panel")].some(p => {
+        const inner = p.querySelector(".expression-panel-inner, .sticker-panel") || p;
+        return inner.getBoundingClientRect().height > 10;
+    });
+}
+function llHasInputPopupOpen() {
+    if (llIsExpressionPanelOpen()) return true;
+    return [...document.querySelectorAll(".bot-panel-wrapper")].some(p => p.getBoundingClientRect().height > 10);
+}
+function llCloseOtherInputPopups() {
+    if (llIsExpressionPanelOpen()) {
+        const n = nativeBarItem("表情");
+        if (n) n.click();
+    }
+    if ([...document.querySelectorAll(".bot-panel-wrapper")].some(p => p.getBoundingClientRect().height > 10)) {
+        document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    }
+}
+let llRecentTrackRaf = 0;
+let llPinEmojiEnterTimer = 0;
+let llPinEmojiLeaveTimer = 0;
+let llRecentLastSize = { w: 256, h: 160 };
+function llGetExpressionVue(area) {
+    const inner = area?.querySelector(".expression-panel-inner");
+    return (inner && (inner.__vueParentComponent || inner.__VUE__?.[0])) || null;
+}
+function llClearRecentEmojiPos(area, modeFilter) {
+    if (llRecentTrackRaf && !modeFilter) {
+        cancelAnimationFrame(llRecentTrackRaf);
+        llRecentTrackRaf = 0;
+    }
+    const scope = area || document;
+    const selector = modeFilter
+        ? '.expression-panel-inner[data-liuli-recent-pos="' + modeFilter + '"]'
+        : ".expression-panel-inner[data-liuli-recent-pos]";
+    for (const inner of scope.querySelectorAll(selector)) {
+        // 收起「更多」时若快捷面板仍在展示，保留定位避免回跳闪烁
+        if (modeFilter && inner.classList.contains("recent-used") && inner.getBoundingClientRect().height > 10) {
+            continue;
+        }
+        delete inner.dataset.liuliRecentPos;
+        inner.style.removeProperty("--ll-recent-left");
+        inner.style.removeProperty("--ll-recent-bottom");
+    }
+}
+function llPositionRecentEmoji(area, anchorEl, mode, allowPreposition = false) {
+    const inner = allowPreposition
+        ? area?.querySelector(".expression-panel-inner")
+        : area?.querySelector(".expression-panel-inner.recent-used");
+    if (!inner || !anchorEl || !anchorEl.isConnected) return false;
+    const pr = inner.getBoundingClientRect();
+    const isVisibleRecent = inner.classList.contains("recent-used") && pr.height > 10;
+    if (!allowPreposition && !isVisibleRecent) return false;
+    if (isVisibleRecent && pr.width > 10) {
+        llRecentLastSize = { w: Math.round(pr.width), h: Math.round(pr.height) };
+    }
+    const ar = anchorEl.getBoundingClientRect();
+    const pw = isVisibleRecent && pr.width > 10 ? Math.round(pr.width) : llRecentLastSize.w;
+    const ph = isVisibleRecent ? Math.round(pr.height) : llRecentLastSize.h;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pad = 8;
+    let left, bottom;
+    if (mode === "menu") {
+        // 默认锚定在「更多」右侧 8px 且底边齐平；窄窗右侧放不下时自动上移到「更多」上方 8px
+        left = Math.round(ar.right + 8);
+        bottom = Math.round(vh - ar.bottom);
+        if (left + pw > vw - pad) {
+            left = Math.round(ar.left);
+            bottom = Math.round(vh - ar.top + 8);
+        }
+    } else {
+        // 固定按钮态：位于按钮正上方 8px，右侧按钮（如 TG 贴纸）右对齐避免溢出
+        bottom = Math.round(vh - ar.top + 8);
+        left = (ar.left + ar.width / 2 > vw / 2)
+            ? Math.round(ar.right - pw)
+            : Math.round(ar.left);
+    }
+    left = Math.max(pad, Math.min(left, Math.max(pad, vw - pw - pad)));
+    bottom = Math.max(pad, Math.min(bottom, Math.max(pad, vh - ph - pad)));
+    inner.dataset.liuliRecentPos = mode;
+    inner.style.setProperty("--ll-recent-left", left + "px");
+    inner.style.setProperty("--ll-recent-bottom", bottom + "px");
+    return isVisibleRecent;
+}
+function llTrackRecentEmoji(area, anchorEl, mode) {
+    if (llRecentTrackRaf) {
+        cancelAnimationFrame(llRecentTrackRaf);
+        llRecentTrackRaf = 0;
+    }
+    llClearExpressionPanelShift();
+    // 悬停瞬间先预写入坐标，确保 QQ 挂上 .recent-used 的第 0 帧就在目标位置无闪烁
+    llPositionRecentEmoji(area, anchorEl, mode, true);
+    let frames = 0;
+    let settled = 0;
+    const tick = () => {
+        llRecentTrackRaf = 0;
+        if (!area || !area.isConnected || !anchorEl || !anchorEl.isConnected) return;
+        if (llPositionRecentEmoji(area, anchorEl, mode, false)) {
+            if (++settled >= 4) return;
+        }
+        if (++frames < 60) llRecentTrackRaf = requestAnimationFrame(tick);
+    };
+    llRecentTrackRaf = requestAnimationFrame(tick);
+}
+function llEnsureFullExpressionPanel(area, hadRecent, onOpened) {
+    if (!area || !area.isConnected) return;
+    llClearRecentEmojiPos(area);
+    const inner = area.querySelector(".expression-panel-inner");
+    if (!inner) return;
+    const open = inner.getBoundingClientRect().height > 10;
+    const isRecent = inner.classList.contains("recent-used");
+    if (open && !isRecent) {
+        if (onOpened) onOpened();
+        return;
+    }
+    if (hadRecent || isRecent) {
+        if (open && isRecent) {
+            const comp = inner.__vueParentComponent || inner.__VUE__?.[0];
+            if (comp && comp.ctx && typeof comp.ctx.hide === "function") comp.ctx.hide();
+        }
+        requestAnimationFrame(function () {
+            const cur = area.querySelector(".expression-panel-inner");
+            if (cur && cur.getBoundingClientRect().height > 10 && !cur.classList.contains("recent-used")) {
+                if (onOpened) onOpened();
+                return;
+            }
+            const btn = area.querySelector(".chat-func-bar .bar-icon > .icon-item[aria-label='表情']");
+            if (btn) btn.click();
+            if (onOpened) onOpened();
+        });
+    }
+}
+function llFindInputVue(area) {
+    const list = area && area.__VUE__;
+    if (!Array.isArray(list)) return null;
+    return list.find(c => c && c.ctx && typeof c.ctx.onClickSend === "function") || null;
+}
+
+function llCanSend(area) {
+    if (!area) return false;
+    const comp = llFindInputVue(area);
+    if (comp && typeof comp.ctx.opDisableStatus === "boolean") {
+        return !comp.ctx.opDisableStatus;
+    }
+    if (area.querySelector(":scope > .operation .send.send--disabled")) return false;
+    const ed = area.querySelector(".ProseMirror, .ExEditor-qq-msg-editor, [contenteditable='true']");
+    if (!ed || ed.classList.contains("is-empty")) return false;
+    if ((ed.textContent || "").replace(/[\u200B\uFEFF]/g, "").trim().length > 0) return true;
+    return !!ed.querySelector("img:not(.ProseMirror-separator), video, canvas, [data-type], .msg-element");
+}
+
+function llTriggerSend(area) {
+    const btn = area && area.querySelector(":scope > .operation .send:not(.send--disabled) .send-msg");
+    if (btn) {
+        btn.click();
+        return;
+    }
+    const comp = llFindInputVue(area);
+    if (comp) {
+        comp.ctx.onClickSend();
+        return;
+    }
+    const ed = area && area.querySelector(".ProseMirror, .ExEditor-qq-msg-editor, [contenteditable='true']");
+    if (ed) {
+        ed.focus();
+        ed.dispatchEvent(new KeyboardEvent("keydown", {
+            key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true
+        }));
+    }
+}
+
+function llSyncTgSend(area, overlay) {
+    overlay = overlay || document.getElementById("liuli-input-overlay");
+    if (document.body.dataset.liuliInputLayout !== "telegram" || !overlay || overlay.style.display === "none") {
+        if (overlay) {
+            overlay.removeAttribute("data-liuli-tg-send");
+            delete overlay.dataset.liuliTgSendPos;
+        }
+        document.body.style.removeProperty("--ll-tg-send-pad");
+        return;
+    }
+    area = area || getActiveInputArea();
+    if (!area) {
+        overlay.removeAttribute("data-liuli-tg-send");
+        delete overlay.dataset.liuliTgSendPos;
+        document.body.style.removeProperty("--ll-tg-send-pad");
+        return;
+    }
+    const canSend = llCanSend(area);
+    const hasRight = !!overlay.querySelector("#liuli-bar-pins .liuli-bar-btn--right");
+    const pos = hasRight ? "outer" : "inside";
+    overlay.toggleAttribute("data-liuli-tg-send", canSend);
+    if (canSend) {
+        overlay.dataset.liuliTgSendPos = pos;
+        document.body.style.setProperty("--ll-tg-send-pad", pos === "inside" ? "34px" : "0px");
+    } else {
+        delete overlay.dataset.liuliTgSendPos;
+        document.body.style.removeProperty("--ll-tg-send-pad");
+    }
+}
+
+function llCollapseExpandedFuncBars(exceptArea) {
+    clearTimeout(llFuncHoverTimer);
+    llFuncHoverTimer = 0;
+    if (!exceptArea) llClearRecentEmojiPos(null, "menu");
+    for (const bar of document.querySelectorAll(".chat-func-bar.liuli-expanded")) {
+        const owner = bar.closest(".chat-input-area");
+        if (exceptArea && owner === exceptArea) continue;
+        bar.classList.remove("liuli-expanded");
+        owner?.style.removeProperty("z-index");
+    }
+    if (!exceptArea) {
+        const more = document.getElementById("liuli-func-toggle");
+        if (more) {
+            more.dataset.open = "0";
+            more.title = "更多";
+        }
+    }
 }
 
 /* 工具栏改成竖排菜单后每行要显示文字：取 aria-label，去掉快捷键后缀
@@ -1057,22 +1394,28 @@ const llInputBarResize = new ResizeObserver(mountInputBar);
 function mountInputBar() {
     const native = document.body.dataset.liuliInputLayout === "native";
     const areas = [...document.querySelectorAll(".chat-input-area")];
-    // 退出多选后先解除旧标记，编辑区才能重新参与布局。
+    // 退出多选或语音录制后先解除旧标记，编辑区才能重新参与布局
     for (const candidate of areas) {
         if (candidate.hasAttribute("data-liuli-multiselect") &&
             !isInputRendered(candidate.querySelector(":scope > ul.forward-ops"))) {
             candidate.removeAttribute("data-liuli-multiselect");
         }
+        if (candidate.hasAttribute("data-liuli-audio-input") &&
+            !isInputRendered(candidate.querySelector(":scope > .audio-msg-input"))) {
+            candidate.removeAttribute("data-liuli-audio-input");
+        }
     }
     const area = native ? null : getActiveInputArea();
     const box = area?.querySelector(".msg-input") || area;
     const multiselect = !!area && isInputRendered(area.querySelector(":scope > ul.forward-ops"));
+    const audioInput = !!area && !multiselect && isInputRendered(area.querySelector(":scope > .audio-msg-input"));
     for (const candidate of areas) {
         candidate.toggleAttribute("data-liuli-multiselect", candidate === area && multiselect);
+        candidate.toggleAttribute("data-liuli-audio-input", candidate === area && audioInput);
     }
-    // 同时观察可切换输入区及编辑区，隐藏父容器切换也能触发现有定位生命周期。
+    // 同时观察可切换输入区、编辑区与语音面板，状态切换自动触发现有定位生命周期
     const observed = new Set(native ? [] : areas.flatMap(candidate =>
-        [candidate, candidate.querySelector(".msg-input")].filter(Boolean)));
+        [candidate, candidate.querySelector(".msg-input"), candidate.querySelector(":scope > .audio-msg-input")].filter(Boolean)));
     for (const previous of llInputBarObserved) {
         if (!observed.has(previous)) llInputBarResize.unobserve(previous);
     }
@@ -1081,30 +1424,58 @@ function mountInputBar() {
     }
     llInputBarObserved = observed;
     llInputBarTarget = box;
-    if (native) return;
+    if (native) {
+        llCollapseExpandedFuncBars();
+        const existing = document.getElementById("liuli-input-overlay");
+        if (existing) {
+            existing.removeAttribute("data-liuli-multiselect");
+            existing.removeAttribute("data-liuli-audio-input");
+            existing.removeAttribute("data-liuli-tg-group");
+            existing.removeAttribute("data-liuli-tg-send");
+            delete existing.dataset.liuliTgSendPos;
+            document.body.style.removeProperty("--ll-tg-dock-w");
+            document.body.style.removeProperty("--ll-tg-send-pad");
+            existing.style.display = "none";
+        }
+        return;
+    }
     try {
         var overlay = buildInputOverlay();
         overlay.toggleAttribute("data-liuli-multiselect", multiselect);
-        if (!area || multiselect) {
+        overlay.toggleAttribute("data-liuli-audio-input", audioInput);
+        if (!area || multiselect || audioInput) {
+            llCollapseExpandedFuncBars();
+            llSyncTgSend(null, overlay);
             overlay.style.display = "none";
             return;
         }
+        llCollapseExpandedFuncBars(area);
         var r = area.getBoundingClientRect();
         if (r.width < 100 || r.height < 20 || r.bottom < 0 || r.top > window.innerHeight) {
+            llSyncTgSend(null, overlay);
             overlay.style.display = "none";
             return;
         }
         // 多选时编辑区 display:none，不用零尺寸重建按钮或覆盖有效坐标。
         var br = box === area ? r : box.getBoundingClientRect();
         if (br.width <= 0 || br.height <= 0) {
+            llSyncTgSend(null, overlay);
             overlay.style.display = "none";
             return;
         }
         overlay.style.display = "flex";
-        // 贴输入框左下角：多行时按钮留在底行（TG 行为）
-        overlay.style.left = Math.round(br.left + 6) + "px";
-        overlay.style.width = Math.max(0, Math.round(br.width - 12)) + "px";
-        overlay.style.top = Math.round(br.bottom - 6 - 28) + "px";
+        var telegram = document.body.dataset.liuliInputLayout === "telegram";
+        if (telegram) {
+            // TG 桌面：40px 等高贴底行，左右独立圆钮与输入框齐平
+            overlay.style.left = Math.round(br.left) + "px";
+            overlay.style.width = Math.max(0, Math.round(br.width)) + "px";
+            overlay.style.top = Math.round(br.bottom - 40) + "px";
+        } else {
+            // 贴输入框左下角：多行时按钮留在底行（琉璃布局）
+            overlay.style.left = Math.round(br.left + 6) + "px";
+            overlay.style.width = Math.max(0, Math.round(br.width - 12)) + "px";
+            overlay.style.top = Math.round(br.bottom - 6 - 28) + "px";
+        }
 
         // 状态跟随实际，而不是相信本地记录：
         // 工具栏可能被"点别处收起"或 QQ 自己移除，local 的 data-open 会失真，
@@ -1112,18 +1483,92 @@ function mountInputBar() {
         var bar = area.querySelector(".chat-func-bar");
         var expanded = !!(bar && bar.classList.contains("liuli-expanded"));
         var moreBtn = overlay.querySelector("#liuli-func-toggle");
-        if (moreBtn && moreBtn.dataset.open !== (expanded ? "1" : "0")) {
-            moreBtn.dataset.open = expanded ? "1" : "0";
-            moreBtn.title = expanded ? "收起" : "更多";
+        if (moreBtn) {
+            var wantIcon = telegram ? "clip" : "plus";
+            if (moreBtn.dataset.liuliIcon !== wantIcon) {
+                moreBtn.dataset.liuliIcon = wantIcon;
+                moreBtn.innerHTML = telegram ? ICON_CLIP : ICON_PLUS;
+            }
+            if (moreBtn.dataset.open !== (expanded ? "1" : "0")) {
+                moreBtn.dataset.open = expanded ? "1" : "0";
+                moreBtn.title = expanded ? "收起" : "更多";
+            }
         }
-        var panel = document.querySelector(".expression-panel");
-        var panelOpen = !!(panel && panel.getBoundingClientRect().height > 10);
+        var panelOpen = llIsExpressionPanelOpen();
         llSyncPins(overlay, applyBar(br.width));
+        llSyncTgSend(area, overlay);
         var emojiBtn = overlay.querySelector("#liuli-emoji-btn");
         if (emojiBtn && emojiBtn.dataset.open !== (panelOpen ? "1" : "0")) {
             emojiBtn.dataset.open = panelOpen ? "1" : "0";
         }
+        if (telegram && panelOpen && emojiBtn) llSnapExpressionPanel(emojiBtn);
+        else if (!telegram) llClearExpressionPanelShift();
     } catch (e) { /* 静默 */ }
+}
+
+function llClearExpressionPanelShift() {
+    for (const panel of document.querySelectorAll(".expression-panel[data-liuli-shift-x], .expression-panel[data-liuli-shift-y]")) {
+        panel.style.removeProperty("translate");
+        delete panel.dataset.liuliShiftX;
+        delete panel.dataset.liuliShiftY;
+    }
+}
+function llSnapExpressionPanel(anchor) {
+    if (!anchor || !anchor.isConnected || document.body.dataset.liuliInputLayout !== "telegram") return false;
+    const ar = anchor.getBoundingClientRect();
+    if (ar.width <= 0) return false;
+    const panel = [...document.querySelectorAll(".expression-panel")].find(p => {
+        const box = p.querySelector(".expression-panel-inner, .sticker-panel") || p;
+        const r = box.getBoundingClientRect();
+        return r.width > 20 && r.height > 20;
+    });
+    if (!panel) return false;
+    const box = panel.querySelector(".expression-panel-inner, .sticker-panel") || panel;
+    const br = box.getBoundingClientRect();
+    const curX = Number(panel.dataset.liuliShiftX) || 0;
+    const curY = Number(panel.dataset.liuliShiftY) || 0;
+    const baseRight = br.right - curX;
+    const baseLeft = br.left - curX;
+    const desiredRight = Math.min(window.innerWidth - 12, Math.max(br.width + 12, ar.right + 6));
+    let dx = Math.round(desiredRight - baseRight);
+    if (baseLeft + dx < 12) dx = Math.round(12 - baseLeft);
+
+    const area = getActiveInputArea();
+    const capsuleTop = area ? area.getBoundingClientRect().top : ar.top - 5;
+    const baseBottom = br.bottom - curY;
+    const baseTop = br.top - curY;
+    const desiredBottom = capsuleTop - 8;
+    let dy = Math.round(desiredBottom - baseBottom);
+    if (baseTop + dy < 12) dy = Math.round(12 - baseTop);
+
+    if (dx !== curX || dy !== curY) {
+        panel.dataset.liuliShiftX = String(dx);
+        panel.dataset.liuliShiftY = String(dy);
+        panel.style.setProperty("translate", dx + "px " + dy + "px", "important");
+    }
+    return true;
+}
+let llAlignRaf = 0;
+function llAlignExpressionPanel(anchor) {
+    if (llAlignRaf) {
+        cancelAnimationFrame(llAlignRaf);
+        llAlignRaf = 0;
+    }
+    if (!anchor || document.body.dataset.liuliInputLayout !== "telegram") {
+        llClearExpressionPanelShift();
+        return;
+    }
+    let frames = 0;
+    const tick = () => {
+        llAlignRaf = 0;
+        if (document.body.dataset.liuliInputLayout !== "telegram" || !anchor.isConnected) {
+            llClearExpressionPanelShift();
+            return;
+        }
+        llSnapExpressionPanel(anchor);
+        if (++frames < 24) llAlignRaf = requestAnimationFrame(tick);
+    };
+    llAlignRaf = requestAnimationFrame(tick);
 }
 
 /* 输入框里的按钮：按布局设置建代理按钮，点了转给 QQ 原生的工具栏按钮。
@@ -1131,645 +1576,135 @@ function mountInputBar() {
 function llSyncPins(overlay, layout) {
     if (!layout) return;
     const { left: labels, right } = layout;
+    const telegram = document.body.dataset.liuliInputLayout === "telegram";
     overlay = overlay || document.getElementById("liuli-input-overlay");
     var pins = overlay && overlay.querySelector("#liuli-bar-pins");
     if (!pins) return;
-    const key = JSON.stringify([labels, right]);
+    const key = JSON.stringify([labels, right, telegram]);
     var complete = !pins.querySelector("[data-noicon]");
     if (pins.dataset.key === key && complete) return;
     pins.dataset.key = key;
     pins.innerHTML = "";
     for (const label of right ? [...labels, right] : labels) {
+        const isRight = label === right;
+        const insideEmoji = telegram && !isRight && label === "表情";
         var b = document.createElement("button");
         b.type = "button";
         b.className = "liuli-bar-btn";
-        b.classList.toggle("liuli-bar-btn--right", label === right);
+        b.classList.toggle("liuli-bar-btn--right", isRight);
+        b.classList.toggle("liuli-bar-btn--inside-emoji", insideEmoji);
         if (label === "表情") b.id = "liuli-emoji-btn";
         b.title = label;
         b.setAttribute("aria-label", label);
         var native = nativeBarItem(label);
         var svg = native && native.querySelector("svg");
-        if (label === "表情") b.innerHTML = ICON_EMOJI;
+        if (insideEmoji) b.innerHTML = ICON_STICKER;
+        else if (label === "表情") b.innerHTML = ICON_EMOJI;
         else if (svg) b.innerHTML = svg.outerHTML;
         else { b.innerHTML = ICON_PLUS; b.dataset.noicon = "1"; }
+        if (label === "表情") {
+            b.addEventListener("mouseenter", function () {
+                clearTimeout(llPinEmojiLeaveTimer);
+                clearTimeout(llPinEmojiEnterTimer);
+                const btn = this;
+                const area = getActiveInputArea();
+                const cur = area?.querySelector(".expression-panel-inner");
+                if (cur && cur.getBoundingClientRect().height > 10 && !cur.classList.contains("recent-used")) return;
+                // 状态 2：轻防抖后对 #id-func-bar-expression 派发原生 mouseenter 触发 5×3 快捷面板
+                llPinEmojiEnterTimer = setTimeout(function () {
+                    llPinEmojiEnterTimer = 0;
+                    if (!btn.isConnected || !btn.matches(":hover")) return;
+                    const activeArea = getActiveInputArea();
+                    if (!activeArea) return;
+                    const inner = activeArea.querySelector(".expression-panel-inner");
+                    if (inner && inner.getBoundingClientRect().height > 10 && !inner.classList.contains("recent-used")) return;
+                    llCollapseExpandedFuncBars();
+                    llClearExpressionPanelShift();
+                    llPositionRecentEmoji(activeArea, btn, "pin", true);
+                    const nativeExpr = activeArea.querySelector("#id-func-bar-expression");
+                    if (nativeExpr) nativeExpr.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }));
+                    llTrackRecentEmoji(activeArea, btn, "pin");
+                }, 40);
+            });
+            b.addEventListener("mouseleave", function () {
+                clearTimeout(llPinEmojiEnterTimer);
+                clearTimeout(llPinEmojiLeaveTimer);
+                const btn = this;
+                llPinEmojiLeaveTimer = setTimeout(function () {
+                    llPinEmojiLeaveTimer = 0;
+                    if (btn.isConnected && btn.matches(":hover")) return;
+                    const activeArea = getActiveInputArea();
+                    const inner = activeArea?.querySelector(".expression-panel-inner.recent-used");
+                    if (inner && inner.matches(":hover")) return;
+                    const nativeExpr = activeArea?.querySelector("#id-func-bar-expression");
+                    if (nativeExpr) nativeExpr.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }));
+                }, 180);
+            });
+        }
         b.addEventListener("click", function (e) {
             e.stopPropagation();
             e.preventDefault();
+            clearTimeout(llPinEmojiEnterTimer);
+            clearTimeout(llPinEmojiLeaveTimer);
+            llCollapseExpandedFuncBars();
+            const btn = e.currentTarget;
+            const area = label === "表情" ? getActiveInputArea() : null;
+            const hadRecent = label === "表情" && !!(area && area.querySelector(".expression-panel-inner.recent-used")?.getBoundingClientRect().height > 10);
+            if (label === "表情") {
+                if (!hadRecent) {
+                    const nativeExpr = area?.querySelector("#id-func-bar-expression");
+                    if (nativeExpr) nativeExpr.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }));
+                }
+                llClearRecentEmojiPos(area);
+            }
             var n = nativeBarItem(label);
             if (n) n.click();
+            if (label === "表情") {
+                const align = function () {
+                    if (document.body.dataset.liuliInputLayout === "telegram") llAlignExpressionPanel(btn);
+                    else llClearExpressionPanelShift();
+                };
+                align();
+                if (hadRecent && area) {
+                    setTimeout(function () { llEnsureFullExpressionPanel(area, true, align); }, 40);
+                }
+            }
+            requestAnimationFrame(mountInputBar);
         });
         pins.appendChild(b);
     }
-    document.body.style.setProperty("--liuli-bar-right-pad", right ? "82px" : "50px");
-    // 输入框左边留出按钮的位置：每个按钮 28 + 间距 4，外加左右边距
-    document.body.style.setProperty("--liuli-bar-pad", (12 + (labels.length + 1) * 32) + "px");
-}
-
-
-/* ---------- 气泡：把发送者名字/身份搬进气泡内部 ----------
- * TG 的样式（参考图）：
- *   ┌─────────────────────┐
- *   │ 群主 名字            │  ← 气泡内部顶部
- *   │ 消息内容             │
- *   │               18:57 │  ← 气泡内部右下
- *   └─────────────────────┘
- * QQ 的 .user-name 是气泡的兄弟节点，在气泡外面。
- * 这里在每次 tick 把它挪进 .msg-content-container，
- * 挪完打个标记，避免反复搬动。
- */
-const llSenderHomes = new WeakMap();
-function isImageOnlyContent(content) {
-    let images = 0;
-    function visit(node) {
-        if (node.nodeType === Node.COMMENT_NODE) return true;
-        if (node.nodeType === Node.TEXT_NODE) return !node.textContent.trim();
-        if (node.nodeType !== Node.ELEMENT_NODE) return false;
-        if (node.classList.contains("pic-element")) {
-            images++;
-            return true;
-        }
-        return ["DIV", "SPAN"].includes(node.tagName) &&
-            [...node.classList].every(name => ["message-content", "mix-message__inner"].includes(name)) &&
-            [...node.childNodes].every(visit);
+    if (telegram) {
+        const outerLeftCount = labels.filter(label => label !== "表情").length;
+        const grouped = outerLeftCount >= 1;
+        const hasInsideEmoji = labels.includes("表情");
+        // 单颗保持 40px 正圆，2 个及以上合并为连续 40px 药丸胶囊（左右各 4px，单钮 34px，钮间 2px）
+        const dockWidth = grouped ? (6 + (1 + outerLeftCount) * 36) : 40;
+        const leftInset = dockWidth + 10;
+        const rightInset = right ? 50 : 0;
+        const innerRight = hasInsideEmoji ? 43 : 15;
+        overlay.toggleAttribute("data-liuli-tg-group", grouped);
+        document.body.style.setProperty("--ll-tg-dock-w", dockWidth + "px");
+        document.body.style.setProperty("--liuli-tg-left-inset", leftInset + "px");
+        document.body.style.setProperty("--ll-composer-right-inset", rightInset + "px");
+        document.body.style.setProperty("--liuli-bar-pad", (leftInset + 4) + "px");
+        document.body.style.setProperty("--liuli-bar-right-pad", (rightInset + innerRight) + "px");
+        llSyncTgSend(null, overlay);
+    } else {
+        overlay.removeAttribute("data-liuli-tg-group");
+        overlay.removeAttribute("data-liuli-tg-send");
+        delete overlay.dataset.liuliTgSendPos;
+        document.body.style.removeProperty("--ll-tg-dock-w");
+        document.body.style.removeProperty("--ll-tg-send-pad");
+        document.body.style.removeProperty("--liuli-tg-left-inset");
+        document.body.style.removeProperty("--ll-composer-right-inset");
+        document.body.style.setProperty("--liuli-bar-right-pad", right ? "82px" : "50px");
+        // 输入框左边留出按钮的位置：每个按钮 28 + 间距 4，外加左右边距
+        document.body.style.setProperty("--liuli-bar-pad", (12 + (labels.length + 1) * 32) + "px");
     }
-    return !!content && [...content.childNodes].every(visit) && images > 0;
-}
-
-function moveSenderIntoBubble() {
-    try {
-        const hideImageNames = document.body.hasAttribute("data-liuli-hide-image-names");
-        var containers = document.querySelectorAll(".message-container");
-        for (var i = 0; i < containers.length; i++) {
-            var mc = containers[i];
-            var bubble = mc.querySelector(".msg-content-container");
-            if (!bubble) continue;
-            var name = mc.querySelector(":scope > .user-name") || bubble.querySelector(":scope > .user-name");
-            if (!name) continue;
-            if (document.body.dataset.liuliChatStyle !== "tg") {
-                const home = llSenderHomes.get(name);
-                if (home && bubble.contains(name)) {
-                    const parent = mc.contains(home.parent) ? home.parent : mc;
-                    parent.insertBefore(name, home.next?.parentNode === parent ? home.next : null);
-                    delete bubble.dataset.liuliNamed;
-                }
-                llSenderHomes.delete(name);
-                continue;
-            }
-            bubble.toggleAttribute("data-liuli-image-name-hidden", hideImageNames &&
-                isImageOnlyContent(bubble.querySelector(":scope > .message-content")));
-            if (bubble.contains(name)) continue;
-            // 把姓名节点搬到气泡最前面
-            llSenderHomes.set(name, { parent: name.parentNode, next: name.nextSibling });
-            bubble.insertBefore(name, bubble.firstChild);
-            bubble.dataset.liuliNamed = "1";
-        }
-    } catch (e) { /* 静默 */ }
 }
 
 
-/* ---------- 连续消息合并 ----------
- * TG 的规则：
- *   组内第一条 → 显示名字，隐藏头像
- *   组内中间   → 名字和头像都隐藏
- *   组内最后一条 → 隐藏名字，显示头像
- *   单条       → 名字 + 头像都显示
- * 发送者身份用「名字文本」判定（名字被搬进气泡后仍然可读），
- * 取不到名字时退回头像 src。
- */
-function groupMessages() {
-    const style = document.body.dataset.liuliChatStyle;
-    if (style === "classic") return;
-    try {
-        var list = document.querySelectorAll(".message-container");
-        if (list.length === 0) return;
-
-        // ⚠️ 不能用整个 .user-name 的文本：指针悬停时 QQ 会往里插 .send-time 时间戳，
-        // key 一变这条就被判成 single，名字/头像跳出来、和上下条分开。
-        // 优先用头像的 aria-label（发送者昵称，悬停不变），再退到昵称本身的 span。
-        function keyOf(mc) {
-            var av = mc.querySelector(":scope > .avatar-span");
-            var lbl = av && av.getAttribute("aria-label");
-            if (lbl) return lbl;
-            var nick = mc.querySelector(".user-name > .text-ellipsis");
-            if (nick) {
-                var t = (nick.textContent || "").trim();
-                if (t) return t;
-            }
-            var img = mc.querySelector('[class*="avatar"] img');
-            if (img && img.src) return img.src;
-            return "";
-        }
-
-        var keys = [];
-        for (var i = 0; i < list.length; i++) keys.push(keyOf(list[i]));
-        const tim = style === "tim";
-        const textRows = tim ? Array.from(list, row => {
-            const bubble = row.querySelector(".msg-content-container");
-            const content = bubble?.querySelector(":scope > .message-content");
-            return !!content &&
-                !bubble.matches(".container--personalization, .ark-msg-content-container, .ptt-message__container") &&
-                !!content.querySelector('.text-element, .face-element img[data-role="qqFace"], .face-element img.face-element__icon') &&
-                !content.querySelector('.pic-element, .file-element, .video-element, .market-face-element, .ptt-element, .ark-view-message, .forward-msg, [class*="lottie"]');
-        }) : [];
-        const adjacent = (a, b) => {
-            const first = a.closest(".ml-item");
-            const second = b.closest(".ml-item");
-            return a.closest(".chat-msg-area") === b.closest(".chat-msg-area") &&
-                (!first || !second || first === second || first.nextElementSibling === second);
-        };
-
-        for (var j = 0; j < list.length; j++) {
-            var mc = list[j];
-            var key = keys[j];
-            var prevSame = key && j > 0 && keys[j - 1] === key && adjacent(list[j - 1], mc);
-            var nextSame = key && j < list.length - 1 && keys[j + 1] === key && adjacent(mc, list[j + 1]);
-            if (tim && textRows[j]) {
-                const prevText = prevSame && textRows[j - 1];
-                const nextText = nextSame && textRows[j + 1];
-                const corners = prevText ? (nextText ? "mid" : "last") : (nextText ? "first" : "single");
-                if (mc.dataset.liuliTimText !== corners) mc.dataset.liuliTimText = corners;
-            } else if (mc.hasAttribute("data-liuli-tim-text")) mc.removeAttribute("data-liuli-tim-text");
-            if (!key) { if (mc.dataset.liuliG) delete mc.dataset.liuliG; continue; }
-            var g;
-            if (!prevSame && !nextSame) g = "single";
-            else if (!prevSame && nextSame) g = "first";
-            else if (prevSame && nextSame) g = "mid";
-            else g = "last";
-            if (mc.dataset.liuliG !== g) mc.dataset.liuliG = g;
-        }
-    } catch (e) { /* 静默 */ }
-}
-
-
-/* ---------- 头像吸附（TG 行为） ----------
- * 头像只在组内最后一条上渲染，自然位置在组底。
- * 组底滚出视口下沿时，用 transform 把头像往上推到视口下沿，
- * 但不超过组内第一条气泡的顶 —— 头像始终贴着这一组消息。
- * 原位置用气泡计算（transform 不影响气泡的 rect）。
- */
-function stickAvatars() {
-    if (document.body.dataset.liuliChatStyle === "classic") return;
-    try {
-        var vp = document.querySelector(".chat-msg-area__vlist") || document.querySelector(".chat-msg-area");
-        if (!vp) return;
-        var vr = vp.getBoundingClientRect();
-        var list = vp.querySelectorAll(".message-container");
-        var groupTop = null;
-        // 性能：先把要读的位置全部读完，再统一写 transform。
-        // 以前边读边写，每写一次下一次读都要重新排版，滚动时一帧排版十几次。
-        var writes = [];
-        for (var i = 0; i < list.length; i++) {
-            var mc = list[i];
-            var g = mc.dataset.liuliG;
-            // 用 wrapper 而不是 .msg-content-container：转发记录等卡片没有后者，
-            // 而 wrapper 在普通消息里与气泡同框。
-            var bubble = mc.querySelector(":scope > .message-content__wrapper") || mc.querySelector(".msg-content-container");
-            if (!bubble) continue;
-            var br = bubble.getBoundingClientRect();
-            if (br.height < 1) continue;
-            if (g === "first" || g === "single" || groupTop === null) groupTop = br.top;
-            if (g !== "last" && g !== "single") continue;
-            var av = mc.querySelector(":scope > .avatar-span");
-            if (!av) continue;
-            var h = av.offsetHeight || 32;
-            var natBottom = br.bottom;
-            var natTop = natBottom - h;
-            var ty = 0;
-            if (natBottom > vr.bottom - 4) ty = (vr.bottom - 4) - natBottom;
-            var minTy = groupTop - natTop;
-            if (ty < minTy) ty = minTy;
-            if (ty > 0) ty = 0;
-            writes.push([av, Math.round(ty)]);
-            groupTop = null;
-        }
-        for (var w = 0; w < writes.length; w++) {
-            var a = writes[w][0], t = String(writes[w][1]);
-            if (a.dataset.liuliTy !== t) {
-                a.dataset.liuliTy = t;
-                a.style.transform = writes[w][1] ? "translateY(" + t + "px)" : "";
-            }
-        }
-    } catch (e) { /* 静默 */ }
-}
-
-var liuliStickRaf = 0;
-function scheduleStick() {
-    if (liuliStickRaf) return;
-    liuliStickRaf = requestAnimationFrame(function () {
-        liuliStickRaf = 0;
-        stickAvatars();
-    });
-}
-function installAvatarStick() {
-    if (window.__liuliStickInstalled) return;
-    window.__liuliStickInstalled = true;
-    // scroll 不冒泡，用捕获阶段监听；只管消息区的滚动，rAF 合并
-    document.addEventListener("scroll", function (e) {
-        var t = e.target;
-        window.__llScrollT = performance.now();
-        if (t && t.closest && !t.closest(".chat-msg-area")) return;
-        scheduleStick();
-    }, { capture: true, passive: true });
-    window.addEventListener("resize", scheduleStick);
-}
-
-
-/* ---------- 消息区即时生效 ----------
- * 分组/名字搬进气泡/引用线原来只靠 1500ms 定时器，新消息（含虚拟列表滚动
- * 新挂上的行）会先以原生样式出现，最长 1.5 秒后才变。
- * MutationObserver 的回调在微任务里跑，早于下一帧绘制，所以首帧就是最终样式。
- * 自己造成的 DOM 变动用 takeRecords() 丢掉，避免回调自激。 */
-/* ════════════════════════════════════════════════════════════
- * 侧栏列表：会话列表 / 群成员（2026-10-29）
- * ------------------------------------------------------------
- * 两个列表都是 QQ 的虚拟列表（Vue 管理），这里只做三类安全操作：
- *   1. 在 QQ 节点上写 data-liuli-* 标记，样式交给 lists.css；
- *   2. 用 Web Animations API 播动画（不改 style，Vue 无感）；
- *   3. 不插入、不移动任何节点。
- * ════════════════════════════════════════════════════════════ */
-var LL_REDUCED = (function () { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
-var LL_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-
-function llNorm(s) { return (s || "").replace(/\s+/g, " ").trim(); }
-
-/* 容器可视范围内的元素，按屏幕位置从上到下（排除虚拟列表的测量副本） */
-function llVisibleIn(container, sel) {
-    var cr = container.getBoundingClientRect();
-    var out = [];
-    container.querySelectorAll(sel).forEach(function (el) {
-        if (el.closest(".viewport-list__measure")) return;
-        var r = el.getBoundingClientRect();
-        if (r.width < 2 || r.height < 2 || r.bottom < cr.top || r.top > cr.bottom) return;
-        out.push({ el: el, top: r.top });
-    });
-    out.sort(function (a, b) { return a.top - b.top; });
-    return out.map(function (o) { return o.el; });
-}
-
-/* 逐行上浮入场（DSH 会话列表 liuli-treeitem-rise 同款） */
-function llRiseIn(els, step) {
-    if (LL_REDUCED || !els.length || typeof els[0].animate !== "function") return;
-    els.slice(0, 18).forEach(function (el, i) {
-        try {
-            el.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
-                { duration: 460, delay: i * (step || 26), easing: LL_EASE, fill: "backwards" });
-        } catch (e) {}
-    });
-}
-
-/* ── 会话列表：选中底色从旧位置滑到新位置 ──
- * 选中底色画在 .recent-contact-item--selected::before 上（lists.css），
- * 切换时对新选中项的 ::before 做 FLIP：从旧项的位置平移回来。
- * 用 data-contact-id 判断是否真的换了会话：虚拟列表滚动时会复用节点、
- * 重挂 --selected 类，id 不变就不动。 */
-var llSel = { id: null, root: null, obs: null };
-function llWatchContactList() {
-    var root = document.querySelector(".recent-contact");
-    if (!root) return;
-    if (llSel.root === root) {
-        // 同一个列表从隐藏变为可见时，置顶模块可能还未挂载。
-        window.__liuliPinGroups.refresh();
-        return;
-    }
-    if (llSel.obs) llSel.obs.disconnect();
-    llSel.root = root;
-    llApplyPinGroups();
-    var cur = llVisibleIn(root, ".recent-contact-item.recent-contact-item--selected")[0];
-    llSel.id = cur ? cur.getAttribute("data-contact-id") : null;
-    llSel.obs = new MutationObserver(function (recs) {
-        var gained = null, lost = null;
-        for (var i = 0; i < recs.length; i++) {
-            var t = recs[i].target;
-            if (!t.classList || !t.classList.contains("recent-contact-item")) continue;
-            if (t.closest(".viewport-list__measure")) continue;
-            var was = (recs[i].oldValue || "").indexOf("recent-contact-item--selected") >= 0;
-            var now = t.classList.contains("recent-contact-item--selected");
-            if (now && !was) gained = t;
-            if (was && !now) lost = t;
-        }
-        if (!gained) return;
-        var id = gained.getAttribute("data-contact-id");
-        if (id === llSel.id) return;
-        llSel.id = id;
-        if (LL_REDUCED || typeof gained.animate !== "function") return;
-        var nr = gained.getBoundingClientRect();
-        var lr = lost && lost.isConnected ? lost.getBoundingClientRect() : null;
-        try {
-            if (lr && lr.height > 0) {
-                var dy = Math.round(lr.top - nr.top);
-                gained.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "translateY(0)" }], {
-                    duration: Math.min(460, 240 + Math.abs(dy) * 0.22),
-                    easing: "cubic-bezier(0.3, 1.25, 0.45, 1)",
-                    pseudoElement: "::before"
-                });
-            } else {
-                gained.animate([{ opacity: 0, transform: "scale(0.94)" }, { opacity: "var(--ll-selection-alpha, 1)", transform: "none" }],
-                    { duration: 260, easing: LL_EASE, pseudoElement: "::before" });
-            }
-        } catch (e) {}
-    });
-    llSel.obs.observe(root, { attributes: true, attributeFilter: ["class"], attributeOldValue: true, subtree: true });
-    requestAnimationFrame(function () { llRiseIn(llVisibleIn(root, ".recent-contact-item"), 26); });
-}
-
-/* ── 群成员 ── */
-/* 当前聊天里最近说话的人：名字 → 名次（0 = 最近一位，不含自己） */
-function llRecentSpeakers() {
-    var list = document.querySelectorAll(".chat-msg-area .message-container");
-    var out = {}, rank = 0;
-    for (var i = list.length - 1; i >= 0 && rank < 12 && i >= list.length - 60; i--) {
-        var mc = list[i];
-        if (mc.classList.contains("message-container--self") || mc.querySelector(".container--self")) continue;
-        var av = mc.querySelector(":scope > .avatar-span");
-        var n = llNorm(av && av.getAttribute("aria-label"));
-        if (!n || Object.prototype.hasOwnProperty.call(out, n)) continue;
-        out[n] = rank++;
-    }
-    return out;
-}
-
-/* #32.1b：当前群的稳定标识，给「管理人数」缓存当桶名。
- * 旧版直接取 `.chat-header .panel-header__title` 的整段文本，两个问题：
- *   1) 取不到时 llNorm() 返回 ""，所有群共用 llGM.staff[""] 同一个桶 → 人数串号；
- *   2) 标题里带着成员数「(260)」，有人进群 key 就变，缓存白丢。
- * 现在优先用会话列表选中项的 data-contact-id（切群才变）；
- * 但选中项可能比聊天标题晚一拍更新，名字对不上就不用，免得把人数写进别的群。
- * 退一级用标题里的群名（.chat-header__contact-name，不含成员数）。
- * 都取不到返回 ""——调用方据此跳过缓存（只按本次渲染结果展示）。 */
-function llGroupKey() {
-    var name = "";
-    try {
-        var h = document.querySelector(".chat-header .chat-header__contact-name");
-        name = llNorm((h && (h.getAttribute("aria-label") || h.textContent)) || "")
-            .replace(/\(\s*\d+\s*\)\s*$/, "");
-    } catch (e) { /* 静默 */ }
-    try {
-        var items = document.querySelectorAll(".recent-contact-item--selected[data-contact-id]");
-        for (var i = 0; i < items.length; i++) {
-            var el = items[i];
-            if (el.closest && el.closest(".viewport-list__measure")) continue;
-            var id = el.getAttribute("data-contact-id");
-            if (!id) continue;
-            if (name && llNorm(el.textContent).indexOf(name) < 0) continue;   // 名字对不上：多半还没切过去
-            return "c:" + id;
-        }
-    } catch (e) { /* 静默 */ }
-    return name ? "n:" + name : "";
-}
-
-var llGM = { key: null, staff: {} };   // staff: key -> { n: 人数, exact: 是否确定完整 }
-function llGroupMembersPass() {
-    try {
-        var gm = document.querySelector(".group-member");
-        if (!gm) { llGM.key = null; return; }
-        var rows = gm.querySelectorAll(".group-user");
-        if (!rows.length) return;
-
-        // 换群 → 成员行入场。
-        // 标题先变，成员列表要等 QQ 拉完数据才换（2026-11-01 用户反馈：先给上一个群的成员播一遍入场动画，再突然刷新成新群）。
-        // 所以换群时先记下当前（旧）成员的签名，等签名变了、也就是新成员真的到了，再播动画；
-        // 1.5 秒内没变（两个群前几位成员恰好一样）就不播了，免得晚一拍突然动一下。
-        // #32.1b：换群判据换成稳定 key（会话 id / 群名）。以前用整段标题文本，
-        // 标题里带着成员数「(260)」——人数一变化就被误判成"换群"。
-        var key = llGroupKey();
-        var host = gm.querySelector(".group-member-list") || gm;
-        var sig = function () {
-            return Array.prototype.slice.call(host.querySelectorAll(".group-user__name"), 0, 6)
-                .map(function (n) { return n.textContent; }).join("|");
-        };
-        if (key && key !== llGM.key) {
-            // 只有这次启动后第一次看到群成员栏才直接播；之后（包括中间切去私聊再回来）都等新成员到了再播
-            var first = !llGM.seen;
-            llGM.seen = true;
-            llGM.key = key;
-            if (first) {
-                requestAnimationFrame(function () { llRiseIn(llVisibleIn(host, ".group-user"), 16); });
-            } else {
-                llGM.pendingSig = sig();
-                llGM.pendingAt = Date.now();
-            }
-        } else if (llGM.pendingSig != null) {
-            var now = sig();
-            if (now !== llGM.pendingSig) {
-                llGM.pendingSig = null;
-                requestAnimationFrame(function () { llRiseIn(llVisibleIn(host, ".group-user"), 16); });
-            } else if (Date.now() - llGM.pendingAt > 1500) {
-                llGM.pendingSig = null;
-            }
-        }
-
-        // 管理团队：群主 + 管理员排在最前面且连续，画成一整块
-        var byIdx = {};
-        rows.forEach(function (r) {
-            var i = Number(r.getAttribute("data-index"));
-            if (!isNaN(i)) byIdx[i] = r;
-        });
-        var isStaff = function (r) { return !!(r && r.querySelector(".group-member-label")); };
-        // #22：QQ 会把「Q群管家」这类机器人管理排在管理员中间，它没有管理员标签。
-        // 以前遇到它就当作管理团队结束：下面的管理员既不算进人数，也被画成另一块卡片。
-        // 现在夹在两个管理之间的非管理行（往后 3 行内还有管理）算进这一块，但不计人数。
-        var inBlock = {};
-        var blockEnd = -1;   // 管理团队之后第一个普通成员的 index；-1 表示还没渲染到
-        var started = !!byIdx[0];   // 第 0 行在不在：在才谈得上"从头数管理块"
-        var j = 0;
-        if (started) {
-            while (byIdx[j]) {
-                if (isStaff(byIdx[j])) { inBlock[j] = true; j++; continue; }
-                var more = false;
-                for (var k = 1; k <= 3 && byIdx[j + k]; k++) if (isStaff(byIdx[j + k])) { more = true; break; }
-                if (j > 0 && more) { inBlock[j] = true; j++; continue; }
-                break;
-            }
-            if (byIdx[j]) blockEnd = j;
-        }
-        // 第 0 行没渲染（列表滚下去了）时没法确定整块范围，退回只看自己有没有管理员标签
-        var staffAt = function (i) { return started ? !!inBlock[i] : isStaff(byIdx[i]); };
-        Object.keys(byIdx).forEach(function (key2) {
-            var i = Number(key2), r = byIdx[i];
-            var g = "";
-            if (staffAt(i)) {
-                var prev = i > 0 && (byIdx[i - 1] ? staffAt(i - 1) : true);
-                var next = byIdx[i + 1] ? staffAt(i + 1) : true;
-                g = !prev && !next ? "single" : !prev ? "first" : !next ? "last" : "mid";
-            }
-            if ((r.dataset.liuliStaff || "") !== g) {
-                if (g) r.dataset.liuliStaff = g; else delete r.dataset.liuliStaff;
-            }
-        });
-        /* 管理人数（#32.1b）：只数带管理员标签的行。
-         *  - blockEnd >= 0：管理块整块都渲染出来了 → 精确值，写缓存；
-         *  - 只渲染到块中间（大群分批/虚拟渲染）：这只能算「至少 N」，显示成 "N+"，
-         *    绝不写死成精确值——v1.3.2 对 #22 的修补就回归在这里：首屏只看到一个
-         *    管理员就把 1 缓存下来，之后很难再被覆盖，于是「22 人只显示 1 人」；
-         *  - 第 0 行都没渲染（列表滚下去了）→ 什么都别猜：有缓存用缓存，没有就空着。
-         * key 为空（拿不到会话 id / 群名）时既不读也不写缓存，避免所有群共用
-         * llGM.staff[""] 一个桶导致人数串号。 */
-        var exact = blockEnd >= 0;
-        var counted = 0;
-        for (var m = 0; m < (exact ? blockEnd : j); m++) if (byIdx[m] && isStaff(byIdx[m])) counted++;
-        var rec = key ? llGM.staff[key] : null;
-        if (key && started) {
-            if (exact) {
-                rec = { n: counted, exact: true };
-                llGM.staff[key] = rec;
-            } else if (counted > 0 && (!rec || (!rec.exact && counted > rec.n))) {
-                rec = { n: counted, exact: false };   // 只是"至少 N"，不能盖掉已知的精确值
-                llGM.staff[key] = rec;
-            }
-        }
-        var span = gm.querySelector(".group-member-title > span");
-        var showN = 0, showExact = false;
-        if (started && exact) { showN = counted; showExact = true; }
-        else if (rec && rec.n > 0) { showN = rec.n; showExact = !!rec.exact; }
-        else if (started && counted > 0) { showN = counted; showExact = false; }
-        if (span) {
-            var want = showN > 0 ? (showExact ? String(showN) : showN + "+") : "";
-            if ((span.dataset.liuliStaff || "") !== want) {
-                if (want) span.dataset.liuliStaff = want; else delete span.dataset.liuliStaff;
-            }
-        }
-
-        // 最近发言：头像亮一圈，最近 3 位呼吸
-        var recent = llRecentSpeakers();
-        rows.forEach(function (r) {
-            var nm = r.querySelector(".group-user__name");
-            var name = llNorm(nm && nm.textContent);
-            var rank = Object.prototype.hasOwnProperty.call(recent, name) ? recent[name] : -1;
-            var v = rank < 0 ? "" : rank < 3 ? "hot" : "1";
-            if ((r.dataset.liuliActive || "") !== v) {
-                if (v) r.dataset.liuliActive = v; else delete r.dataset.liuliActive;
-            }
-        });
-    } catch (e) { /* 静默 */ }
-}
-
-/* 两个列表的节点增删（滚动、换群、换会话）同步处理：
- * MutationObserver 回调在绘制前执行，新行第一帧就带着标记。 */
-var llSideRaf = 0;
-function installSideListObserver() {
-    if (window.__liuliSideObs) return;
-    var obs = new MutationObserver(function (recs) {
-        var hit = false;
-        for (var i = 0; i < recs.length && !hit; i++) {
-            var t = recs[i].target;
-            if (t && t.nodeType !== 1) t = t.parentElement;
-            if (t && t.closest && t.closest(".group-member, .recent-contact, .two-col-layout__aside")) hit = true;
-        }
-        if (!hit || llSideRaf) return;
-        // 合并到一帧：选人对话框等一次挂几千个节点时不会被触发成百上千次
-        llSideRaf = requestAnimationFrame(function () {
-            llSideRaf = 0;
-            try { llWatchContactList(); window.__liuliPinGroups.refresh(); llGroupMembersPass(); } catch (e) {}
-        });
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-    window.__liuliSideObs = obs;
-}
-
-function liuliMessagePass() {
-    if (document.body.dataset.liuliChatStyle === "tg") moveSenderIntoBubble();
-    groupMessages();
-    markQuoteRoots();
-    scheduleStick();          // 读位置的活放到下一帧，不在 DOM 变动回调里强制排版
-}
-
-
-/* ---------- 动效：新消息出现 / 切换会话 ----------
- * 虚拟列表滚动时也会挂新节点，不能见节点就播动画。
- * 用 .ml-item 的消息 id（递增的 64 位整数）判断：只有比当前会话已见过的
- * 最大 id 还新的，才是"刚收到/刚发出"的消息。换会话时只记基线、不播。 */
-var llMsgSeen = { chat: null, max: null };
-function llChatKey() {
-    return llGroupKey();
-}
-function llMsgId(el) {
-    try { return el && /^\d+$/.test(el.id) ? BigInt(el.id) : null; } catch (e) { return null; }
-}
-function llAtLiveTail() {
-    const area = document.querySelector(".chat-msg-area");
-    const scroller = area?.querySelector(".ml-root, #ml-root, .chat-msg-area__vlist") || area;
-    if (!scroller) return false;
-    const reversed = scroller.scrollTop < 0 || getComputedStyle(scroller).flexDirection === "column-reverse";
-    return reversed ? Math.abs(scroller.scrollTop) <= 4
-        : scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 4;
-}
-function llMotionPass(added) {
-    try {
-        var key = llChatKey();
-        if (!key) return;
-        var items = document.querySelectorAll(".chat-msg-area .ml-item[id]");
-        if (!items.length) return;
-        if (key !== llMsgSeen.chat) {
-            llMsgSeen.chat = key;
-            var m = null;
-            items.forEach(function (it) { var v = llMsgId(it); if (v !== null && (m === null || v > m)) m = v; });
-            llMsgSeen.max = m;
-            return;
-        }
-        if (!added || !added.length) return;
-        const scrolling = performance.now() - (window.__llScrollT || 0) < 600;
-        const animate = !LL_REDUCED && !scrolling && llAtLiveTail();
-        added.forEach(function (it) {
-            var v = llMsgId(it);
-            if (v === null || llMsgSeen.max === null || v <= llMsgSeen.max) return;
-            llMsgSeen.max = v;
-            if (!animate) return;
-            var mc = it.querySelector(".message-container");
-            var w = it.querySelector(".message-content__wrapper");
-            if (!mc || !w || !w.animate) return;
-            var self = mc.classList.contains("message-container--self") || !!mc.querySelector(".container--self");
-            w.style.transformOrigin = self ? "100% 100%" : "0% 100%";
-            w.animate([
-                { opacity: 0, transform: "translateY(12px) scale(0.92)" },
-                { opacity: 1, transform: "translateY(-2px) scale(1.01)", offset: 0.7 },
-                { opacity: 1, transform: "none" }
-            ], { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-            var av = mc.querySelector(":scope > .avatar-span");
-            if (av && av.animate && getComputedStyle(av).display !== "none") {
-                av.animate([{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "none" }],
-                    { duration: 300, delay: 60, easing: "cubic-bezier(0.3, 1.35, 0.45, 1)", fill: "backwards" });
-            }
-        });
-    } catch (e) { /* 静默 */ }
-}
-
-function installMessageObserver() {
-    if (window.__liuliMsgObs) return;
-    var busy = false;
-    function touchesMessages(rec) {
-        var t = rec.target;
-        if (t && t.nodeType !== 1) t = t.parentElement;
-        if (t && t.closest && t.closest(".chat-msg-area")) return true;
-        for (var i = 0; i < rec.addedNodes.length; i++) {
-            var n = rec.addedNodes[i];
-            if (n.nodeType !== 1) continue;
-            if (n.matches(".message-container, .chat-msg-area") || n.querySelector(".message-container")) return true;
-        }
-        return false;
-    }
-    var obs = new MutationObserver(function (recs) {
-        if (busy || window.__liuliPause) return;
-        var hit = false;
-        for (var i = 0; i < recs.length; i++) { if (touchesMessages(recs[i])) { hit = true; break; } }
-        if (!hit) return;
-        busy = true;
-        var added = [];
-        for (var k = 0; k < recs.length; k++) {
-            var an = recs[k].addedNodes;
-            for (var q = 0; q < an.length; q++) {
-                var nd = an[q];
-                if (nd.nodeType !== 1) continue;
-                if (nd.classList && nd.classList.contains("ml-item")) added.push(nd);
-                else if (nd.querySelectorAll) nd.querySelectorAll(".ml-item[id]").forEach(function (x) { added.push(x); });
-            }
-        }
-        try { liuliMessagePass(); } catch (e) { /* 静默 */ }
-        try { llMotionPass(added); } catch (e) { /* 静默 */ }
-        finally { obs.takeRecords(); busy = false; }
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-    window.__liuliMsgObs = obs;
-}
+initSideLists(llApplyPinGroups);
 
 /* 指向唤出的状态机：不用 :has(:hover)（这版 Chromium 里 :has + :hover 失效很慢，
  * 实测把手已 hover、侧栏仍不展开）。进入入口或控件本身 → body 打标记；
@@ -1915,34 +1850,6 @@ function ensureHoverEntries() {
     } catch (e) { /* 静默 */ }
 }
 
-
-/* ---------- 引用块：只保留最外层那一条竖线 ----------
- * QQ 的引用结构是嵌套的（reply 里还有 reply），
- * 所以 [class*="reply"] 会给每一层都加一条 border-left，
- * 视觉上就是引用块左边好几条竖线。
- * 这里给最外层打 data-liuli-quote-root="1"，内层打 "0"，
- * CSS 只对 1 画线，0 全部清空。
- */
-function markQuoteRoots() {
-    try {
-        // 全部先归零（只看消息区、只看还没标过的：以前每次 DOM 变动都扫全页的 [class*=…]，滚动时很重）
-        var all = document.querySelectorAll('.chat-msg-area :is([class*="reply"], [class*="quote"]):not([data-liuli-quote-root])');
-        for (var i = 0; i < all.length; i++) {
-            if (all[i].dataset.liuliQuoteRoot !== "0") all[i].dataset.liuliQuoteRoot = "0";
-        }
-        // 只有 .reply-element 才是真正的引用块根。
-        // ⚠️ 不要用"父级链里有没有 reply"判断：
-        //   气泡根本身就叫 reply-message__container，
-        //   那样会把每一层都判成嵌套，结果一条线都不画。
-        var roots = document.querySelectorAll(".reply-element");
-        // 虚拟列表会复用节点：以前是根、现在不是的，改回 0
-        var stale = document.querySelectorAll('[data-liuli-quote-root="1"]:not(.reply-element)');
-        for (var s = 0; s < stale.length; s++) stale[s].dataset.liuliQuoteRoot = "0";
-        for (var j = 0; j < roots.length; j++) {
-            if (roots[j].dataset.liuliQuoteRoot !== "1") roots[j].dataset.liuliQuoteRoot = "1";
-        }
-    } catch (e) { /* 静默 */ }
-}
 
 /* 把面板的控件构建到任意容器里（内嵌与浮层共用同一套逻辑） */
 
@@ -3078,6 +2985,13 @@ function llApplyMaterial(root = document) {
     }
 }
 
+function llSetHidden(el, hidden) {
+    if (hidden && el.contains(document.activeElement)) {
+        try { document.activeElement.blur(); } catch (e) {}
+    }
+    if (el.hidden !== hidden) el.hidden = hidden;
+}
+
 function llApplyChatStyle(root = embeddedPanel || document) {
     const body = document.body;
     const saved = localStorage.getItem(LL_CHAT_STYLE_KEY);
@@ -3112,6 +3026,9 @@ function llApplyChatStyle(root = embeddedPanel || document) {
         const selected = button.dataset.liuliChatStyleOption === style;
         button.classList.toggle("is-active", selected);
         button.setAttribute("aria-pressed", String(selected));
+    }
+    for (const el of root.querySelectorAll("[data-liuli-only-chat]")) {
+        llSetHidden(el, !el.dataset.liuliOnlyChat.split(" ").includes(style));
     }
 }
 
@@ -3217,6 +3134,7 @@ function llApplyBubbleSize(root = embeddedPanel || document) {
 function buildBubbleSizeControls(host) {
     for (const options of LL_BUBBLE_SIZE_FIELDS) {
         const { field, slider } = buildSliderField({ ...options, step: 1 });
+        field.dataset.liuliOnlyChat = "tg";
         slider.dataset.liuliBubbleSize = options.key;
         slider.addEventListener("input", () => {
             const sizes = llBubbleSize();
@@ -3614,17 +3532,17 @@ function llBuildTabs(container, groups) {
 
 function llApplyInputLayout(root = embeddedPanel || document) {
     const body = document.body;
-    const native = localStorage.getItem(LL_INPUT_LAYOUT_KEY) === "native";
-    const inputLayout = native ? "native" : "tg";
-    if (body.dataset.liuliInputLayout !== inputLayout) {
-        body.dataset.liuliInputLayout = inputLayout;
+    const savedLayout = localStorage.getItem(LL_INPUT_LAYOUT_KEY);
+    const inputLayout = LL_INPUT_LAYOUTS.some(([value]) => value === savedLayout) ? savedLayout : "tg";
+    const native = inputLayout === "native";
+    const changed = body.dataset.liuliInputLayout !== inputLayout;
+    body.dataset.liuliInputLayout = inputLayout;
+    if (changed) {
+        if (inputLayout !== "telegram") llClearExpressionPanelShift();
         if (native) {
-            for (const bar of document.querySelectorAll(".chat-func-bar.liuli-expanded")) {
-                bar.classList.remove("liuli-expanded");
-                bar.closest(".chat-input-area")?.style.removeProperty("z-index");
-            }
+            mountInputBar();
             applyBar();
-        } else if (document.getElementById("liuli-input-overlay")) {
+        } else if (document.getElementById("liuli-input-overlay") || document.querySelector(".chat-input-area")) {
             mountInputBar();
         }
     }
@@ -3632,6 +3550,9 @@ function llApplyInputLayout(root = embeddedPanel || document) {
         const active = button.dataset.liuliInputLayoutOption === inputLayout;
         button.classList.toggle("is-active", active);
         button.setAttribute("aria-pressed", String(active));
+    }
+    for (const el of root.querySelectorAll("[data-liuli-only-input]")) {
+        llSetHidden(el, !el.dataset.liuliOnlyInput.split(" ").includes(inputLayout));
     }
 }
 
@@ -3661,6 +3582,9 @@ function llApplyPinGroups(root = embeddedPanel || document) {
         button.disabled = !isGroup && !group;
         button.classList.toggle("is-active", active);
         button.setAttribute("aria-pressed", String(active));
+    }
+    for (const el of root.querySelectorAll("[data-liuli-only-pin-group]")) {
+        llSetHidden(el, !group);
     }
 }
 
@@ -3796,6 +3720,7 @@ function buildChatFontControls(host) {
     for (const { key, role, label, min, max } of LL_CHAT_FONT_FIELDS) {
         const hint = role === "body" ? "适用于 TG 和 TIM 的普通消息。" : undefined;
         const { field, slider } = buildSliderField({ label, min, max, step: 1, hint });
+        if (role === "body") field.dataset.liuliOnlyChat = "tg tim";
         slider.dataset.liuliChatFont = role;
         slider.addEventListener("input", () => {
             llLocalAppearance(key, slider.value);
@@ -4062,10 +3987,15 @@ function buildPanelContent(host, settings) {
     buildBubbleSizeControls(chatGroup);
     buildAppearanceChoice(chatGroup, "隐藏 TG 纯图片昵称", [["0", "关闭"], ["1", "开启"]],
         "liuliHideImageNamesOption", LL_HIDE_IMAGE_NAMES_KEY, llApplyChatStyle);
+    chatGroup.lastElementChild.dataset.liuliOnlyChat = "tg";
     llApplyChatStyle(host);
-    const inputGroup = addSettingsGroup(pageLayout, "输入框", "切换 TG 与 QQ 原版输入布局");
-    buildAppearanceChoice(inputGroup, "输入框布局", [["tg", "TG"], ["native", "原版"]],
+    const inputGroup = addSettingsGroup(pageLayout, "输入框", "切换 QQ、琉璃与 TG 桌面输入布局");
+    buildAppearanceChoice(inputGroup, "输入框布局", LL_INPUT_LAYOUTS,
         "liuliInputLayoutOption", LL_INPUT_LAYOUT_KEY, llApplyInputLayout);
+    const inputHint = document.createElement("div");
+    inputHint.className = "liuli-field__hint";
+    inputHint.textContent = "QQ 为原版布局；琉璃沿用单行胶囊；TG 为 40px 等高三段式，输入内容时右侧切换为发送按钮，表情面板移至右侧";
+    inputGroup.appendChild(inputHint);
     buildLayoutSection(pageLayout);
     llApplyInputLayout(host);
     const listGroup = addSettingsGroup(pageLayout, "会话列表", "置顶分组、选中底色与空会话显示");
@@ -4073,6 +4003,7 @@ function buildPanelContent(host, settings) {
         "liuliPinGroupOption", LL_PIN_GROUP_KEY, llApplyPinGroups);
     buildAppearanceChoice(listGroup, "置顶分组使用强调色", [["0", "关闭"], ["1", "开启"]],
         "liuliPinColorOption", LL_PIN_COLOR_KEY, llApplyPinGroups);
+    listGroup.lastElementChild.dataset.liuliOnlyPinGroup = "1";
     llApplyPinGroups(host);
     buildSelectionStrengthControl(listGroup);
     buildAppearanceChoice(listGroup, "隐藏空会话的 QQ 图标", [["0", "关闭"], ["1", "开启"]],
@@ -4083,8 +4014,9 @@ function buildPanelContent(host, settings) {
     textGroup.textContent = "文字";
     pageText.appendChild(textGroup);
     buildMarkdownControls(pageText);
-    buildFontControls(pageText);
+    buildFontControls(pageText, llPersistAppearance);
     buildChatFontControls(pageText);
+    llApplyChatStyle(host);
     buildDiagSection(pageDiag);   // 契约 3.5：诊断小节放在「恢复默认」之前
 
     /* 「恢复默认」只把材质 / 遮罩打回默认值，放在外观页末尾 */
@@ -4121,6 +4053,7 @@ function buildPanelContent(host, settings) {
         const ok = await llResetAll();
         llApplyMaterial();
         llApplyChatStyle();
+        llApplyInputLayout();
         llApplyBubbleSize();
         llApplyChatExtras();
         llApplyPinGroups();
@@ -4229,7 +4162,10 @@ async function initPanel() {
         applyOverrides();
         fixContrast();
         normalizeColors();
-        setInterval(() => { if (window.__liuliPause) return; if (performance.now() - (window.__llScrollT || 0) < 600) return; /* 正在滚动：这一轮跳过，免得滚动中卡一下 */ if (document.querySelector(".q-dialog-modal")) { mountInputBar(); return; } applyOverrides(); fixContrast(); normalizeColors(); keepWindowControlsVisible(); mountInputBar(); liuliMessagePass(); ensureHoverEntries(); llWatchContactList(); llGroupMembersPass(); llMarkdownPass(); llLayoutPass(); }, 1500);
+        installThemePasses({
+            applyOverrides, fixContrast, normalizeColors, keepWindowControlsVisible,
+            mountInputBar, ensureHoverEntries, llMarkdownPass, llLayoutPass
+        });
         try { installLayout(function (bar) { llSyncPins(null, bar); }); } catch (e) { console.warn("[liuli-dsh-theme] layout failed:", e && e.message); }
         try { installArkExternal(window.liuli_api); } catch (e) { console.warn("[liuli-dsh-theme] ark external failed:", e && e.message); }
         installMarkdownObserver();
@@ -4343,6 +4279,7 @@ function installMarkdownObserver() {
     let timer = 0;
     const run = () => { timer = 0; llMarkdownPass(); llAtPass(); };
     window.__llMdObserver = new MutationObserver(() => {
+        markThemeDirty();
         if (!timer) timer = setTimeout(run, 150);
     });
     window.__llMdObserver.observe(document.body, { childList: true, subtree: true });
@@ -4423,116 +4360,4 @@ function llAtPass() {
             at.dataset.llAtId = id;
         }
     } catch (e) { /* 静默 */ }
-}
-
-
-/* ---------- 字体 ----------
- * 设置页里选一个本机已安装的字体，整个 QQ 界面换成它（代码块仍用等宽字体）。
- * 存 localStorage（设置窗口与主窗口同源，storage 事件实时同步）；空 = 默认 MiSans。
- * 候选列表：先试 Chromium 的 queryLocalFonts（要权限，QQ 可能不给），
- * 不给就用常见中文字体名单，靠 canvas 量宽度判断本机装没装。 */
-const LL_FONT_KEY = "liuli-font";
-const LL_FONT_CANDIDATES = [
-    "MiSans", "HarmonyOS Sans SC", "OPPOSans", "vivo Sans", "Alibaba PuHuiTi 3.0", "阿里巴巴普惠体 3.0",
-    "LXGW WenKai", "霞鹜文楷", "LXGW WenKai Screen", "霞鹜文楷 屏幕阅读版",
-    "Source Han Sans SC", "思源黑体", "Noto Sans SC", "Noto Sans CJK SC", "Sarasa UI SC", "更纱黑体 UI SC",
-    "Microsoft YaHei UI", "Microsoft YaHei", "微软雅黑", "DengXian", "等线", "PingFang SC",
-    "Inter", "Segoe UI", "SimHei", "黑体", "KaiTi", "楷体", "SimSun", "宋体", "FangSong", "仿宋",
-];
-
-function llFontName() {
-    try { return (localStorage.getItem(LL_FONT_KEY) || "").trim(); } catch (e) { return ""; }
-}
-
-// 只留字体名里正常的字符，防止拼进 CSS 时出问题
-function llCleanFont(name) {
-    return String(name || "").replace(/["'\\;{}<>]/g, "").trim().slice(0, 64);
-}
-
-function llApplyFont() {
-    const name = llCleanFont(llFontName());
-    const b = document.body;
-    if (!b) return;
-    if (!name) {
-        b.style.removeProperty("--ll-font");
-        delete b.dataset.llFont;
-        return;
-    }
-    b.style.setProperty("--ll-font", '"' + name + '", "MiSans", "Microsoft YaHei UI", system-ui, sans-serif, "Segoe UI Emoji"');
-    b.dataset.llFont = "1";
-}
-window.addEventListener("storage", e => { if (e.key === LL_FONT_KEY) llApplyFont(); });
-
-let llFontCtx = null;
-function llFontInstalled(name) {
-    try {
-        if (!llFontCtx) llFontCtx = document.createElement("canvas").getContext("2d");
-        const sample = "永和九年岁在癸丑 Hamburgefonstiv 0123";
-        for (const base of ["monospace", "serif"]) {
-            llFontCtx.font = "32px " + base;
-            const w0 = llFontCtx.measureText(sample).width;
-            llFontCtx.font = '32px "' + name + '", ' + base;
-            if (llFontCtx.measureText(sample).width !== w0) return true;
-        }
-    } catch (e) {}
-    return false;
-}
-
-async function llListFonts() {
-    try {
-        if (window.queryLocalFonts) {
-            const fonts = await window.queryLocalFonts();
-            const names = Array.from(new Set(fonts.map(f => f.family))).sort((a, b) => a.localeCompare(b, "zh"));
-            if (names.length) return names;
-        }
-    } catch (e) { /* 没权限，退回名单 */ }
-    return LL_FONT_CANDIDATES.filter(llFontInstalled);
-}
-
-function buildFontControls(host) {
-    const row = document.createElement("div");
-    row.className = "liuli-wp-fit liuli-mode-row";
-    const label = document.createElement("span");
-    label.textContent = "字体";
-    const box = document.createElement("div");
-    box.style.cssText = "display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end;";
-    const input = document.createElement("input");
-    input.type = "text";
-    input.placeholder = "默认（MiSans）";
-    input.value = llFontName();
-    input.setAttribute("list", "liuli-font-list");
-    input.style.cssText = "width:180px;height:28px;padding:0 10px;border-radius:8px;border:none;outline:none;" +
-        "background:rgba(var(--ll-on-glass-rgb),0.08);color:var(--ll-on-glass);font:inherit;font-size:13px;";
-    const list = document.createElement("datalist");
-    list.id = "liuli-font-list";
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "liuli-seg__item";
-    reset.textContent = "默认";
-    box.appendChild(input);
-    box.appendChild(list);
-    box.appendChild(reset);
-    row.appendChild(label);
-    row.appendChild(box);
-    host.appendChild(row);
-
-    const apply = name => {
-        name = llCleanFont(name);
-        void llPersistAppearance(LL_FONT_KEY, name || null);
-        input.value = name;
-        llApplyFont();
-    };
-    input.addEventListener("change", () => apply(input.value));
-    input.addEventListener("keydown", e => { if (e.key === "Enter") apply(input.value); });
-    reset.addEventListener("click", () => apply(""));
-
-    llListFonts().then(names => {
-        list.innerHTML = "";
-        for (const n of names) {
-            const o = document.createElement("option");
-            o.value = n;
-            list.appendChild(o);
-        }
-        input.title = names.length ? "本机可用 " + names.length + " 种，点输入框可选" : "直接输入字体名";
-    });
 }
