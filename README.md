@@ -18,15 +18,13 @@
 
 项目提供经典琉璃与 Liquid Glass 双材质、MCU 壁纸动态取色、TG／TIM／原版聊天气泡、响应式输入栏、自定义界面布局及持久化外观配置，在保留 QQ 原生功能的基础上，重新探索桌面即时通讯软件的视觉与交互体验。
 
-本项目由 **OpenAI ChatGPT 与 Google Gemini 全程鼎力支持**，深度参与技术架构、代码开发、故障诊断、工程测试、视觉设计与版本规划，并由项目维护者负责产品决策、实机验收及发布管理。
-
-这是一次人类审美与人工智能工程能力相结合的开源实践。
+本项目由 **OpenAI ChatGPT 与 Google Gemini 全程鼎力支持**。
 
 感谢原版琉璃及其开发者为本项目奠定的开源基础。
 
 > [!IMPORTANT]
 > 本页对应 macOS Fork 的 `liteloader` 分支，使用 LiteLoaderQQNT。SnowLora 版本见 [main 分支](https://github.com/Oceansdd/qqnt-liuli-theme-macOS/tree/main)。
-> 正式版和安装包见 [GitHub Releases](https://github.com/Oceansdd/qqnt-liuli-theme-macOS/releases)。此分支采用手动更新。
+> [正式版与安装包](https://github.com/Oceansdd/qqnt-liuli-theme-macOS/releases/latest) · [更新日志](CHANGELOG.md)。此分支采用手动更新。
 
 > [!NOTE]
 > 默认使用经典琉璃的 **CSS 亚克力材质**。**Liquid Glass 风格** 使用 CSS 绘制，可在外观设置中切换。
@@ -45,19 +43,20 @@
 
 | | 功能 | 说明 |
 |---|---|---|
-| 💾 | **macOS 配置持久化** | 布局、菜单、壁纸、裁剪/适配参数、配色、字体、Markdown 开关及明暗模式在重新启动 QQ 后恢复 |
-| 🪟 | **独立聊天窗口清晰壁纸** | 取消独立聊天窗口额外的 24px 背景模糊，并降低辅助遮罩透明度，不影响消息气泡 |
+| 💾 | **macOS 配置持久化** | 布局、菜单、壁纸、裁剪/适配参数、配色、字体与 Markdown 等设置在重启 QQ 后恢复，明暗主题跟随 QQ 外观 |
+| 🪟 | **独立聊天窗口** | 壁纸遮罩与背景模糊可单独调整，不影响消息气泡 |
 | 🎨 | **动态色板** | 由壁纸或自定义 HEX 派生 Material 3 色板，提供八项预览。强调色、选中项与双方气泡分别选色，选中底色可调不透明度 |
 | 🧊 | **亚克力玻璃** | 会话列表、详情栏、弹层与菜单使用半透明材质 |
 | 💬 | **三种聊天气泡** | TG、原版、TIM 可切换；TG 使用琉璃气泡，原版与 TIM 保留 QQ 个性装扮 |
-| 📝 | **Markdown 行内渲染** | 支持代码、粗体、斜体、删除线、剧透等行内语法（功能移植自 BetterQQNT） |
+| 📝 | **Markdown 与离线公式** | 支持粗体、斜体、删除线、剧透、标题、列表、引用、代码块与常用 LaTeX 公式 |
+| 🕒 | **滚动时间提示** | 滚动或悬停消息时，在聊天区顶部查看发送时间 |
 | 🔔 | **@ 高亮** | 区分 @我、@全体成员与 @其他人 |
 | 🌐 | **卡片用浏览器打开** | 支持对部分 QQ 小程序卡片提取网页链接并交给默认浏览器 |
-| 🖌️ | **聊天外观** | 可独立调整正文、昵称与身份标签字号，自定义昵称和群身份配色，以及 TG 气泡尺寸 |
+| 🖌️ | **聊天外观** | 可独立调整正文、昵称与身份标签字号，自定义昵称阴影、群身份配色、自己消息的文字对齐方式与 TG 气泡尺寸，纯媒体消息可隐藏昵称和头衔 |
 | 📌 | **会话列表** | 置顶分组记忆折叠状态，独立窗支持头像窄栏与右侧搜索浮层 |
-| 🌀 | **消息入场动画** | 会话消息级联入场，遵守系统减少动画设置 |
+| 🌀 | **聊天动效** | 会话切换、群聊侧栏展开与消息入场动画，跟随系统「减少动态效果」设置 |
 | 🔤 | **自定义字体** | 可以选择本机安装的字体 |
-| 🧩 | **布局自定义** | 消息右键菜单、输入框工具、侧边栏与标题栏等选项 |
+| 🧩 | **布局自定义** | 消息右键菜单、输入框工具、侧边栏按钮显隐等选项 |
 | 🩺 | **诊断工具** | 导出环境、日志及主题快照，排查启动或壁纸问题 |
 
 ## 📦 macOS 安装
@@ -85,8 +84,8 @@
    ~/Library/Containers/com.tencent.qq/Data/Documents/LiteLoaderQQNT/plugins/
    ```
 
-4. 从 [GitHub Releases](https://github.com/Oceansdd/qqnt-liuli-theme-macOS/releases) 下载对应版本的插件 ZIP，将内容解压到该目录下的 `liuli-dsh-theme` 文件夹。确认 `manifest.json` **直接位于** `liuli-dsh-theme/manifest.json`。
-5. 如果曾安装旧版琉璃，先将旧插件目录**移出 `plugins` 文件夹备份**，再安装当前版本，避免两个副本同时加载。
+4. 如果已安装旧版，先将旧插件目录**移出 `plugins` 文件夹备份**，保留原数据目录。
+5. 从 [GitHub Releases](https://github.com/Oceansdd/qqnt-liuli-theme-macOS/releases/latest) 下载 `liuli-macos-v1.3.9.zip`，将内容解压到 `plugins/liuli-dsh-theme/`。确认 `manifest.json` 直接位于该文件夹内。详见[安装、升级与回滚](INSTALL.md)。
 6. 启动 QQ，在设置 → **琉璃 for macOS** 中选择壁纸、配色和布局。较早安装包的入口显示为「琉璃」。然后完整退出并重新启动 QQ，验证配置正常恢复。
 
 如果该目录里还没有 `liuli-dsh-theme`，也可用 Git 安装：
@@ -108,7 +107,7 @@ git clone --branch liteloader --single-branch \
 ```text
 ~/Library/Containers/com.tencent.qq/Data/Documents/LiteLoaderQQNT/data/liuli-dsh-theme/
 ├── layout.json               布局、菜单选项
-├── appearance.json           配色、字体、Markdown、明暗模式
+├── appearance.json           配色、字体、Markdown、昵称阴影等外观设置
 ├── wallpaper.json            壁纸元数据和裁剪/适配选项
 └── wallpaper-<sha256>.bin     本机壁纸图片
 ```
@@ -123,7 +122,8 @@ git clone --branch liteloader --single-branch \
 manifest.json               LiteLoader 插件清单
 main/index.js               主进程 IPC、诊断、布局/壁纸/外观配置持久化
 preload/index.js            向渲染进程暴露 IPC 接口
-renderer/index.js           动态取色、壁纸、Markdown、字体、设置页等
+renderer/index.js           动态取色、壁纸、字体、设置页等
+renderer/markdown.js        消息排版与离线公式渲染
 renderer/layout-custom.js   布局及菜单自定义、数据恢复
 renderer/diag.js            诊断快照与日志
 assets/layout-custom.css    独立聊天窗口背景适配等 CSS
@@ -162,15 +162,7 @@ assets/                     其他样式、MCU、图标与预览素材
 
 在 QQ 设置 → 琉璃 → 外观 → 材质模式中切换「经典琉璃」和「Liquid Glass 风格」。已有配置默认使用经典琉璃，模式随其他外观设置保存在 `appearance.json`。
 
-样式通过 `assets/liquid-glass.css` 在 `layout-custom.css` 之后注入。主窗口的侧边栏、会话列表、琉璃顶部窗口控件和消息右键菜单使用方向性高光和边缘阴影。菜单沿用原有伪元素材质，壁纸、消息、输入框与独立窗口沿用各自的样式。系统开启降低透明度时，上述玻璃表面使用实色并关闭背景模糊。顶部窗口控件响应系统减少动态效果设置。
-
-### macOS 实机验收
-
-1. 完全退出 QQ，备份当前插件目录到 `plugins` 外，换入功能分支。保留 `data/liuli-dsh-theme`。
-2. 从已有配置启动，确认默认是经典琉璃。切换材质，观察主窗口即时更新。分别检查亮色、暗色、深浅壁纸、侧栏固定和悬浮状态。
-3. 检查消息右键菜单及子菜单位置、窗口拖拽与按钮、会话切换、长列表滚动、消息滚动、输入及发送。对比独立聊天壁纸、设置及通话窗口。
-4. 在系统「辅助功能 → 显示」分别开启降低透明度、减少动态效果，在 QQ 中检查对应变化。确认经典琉璃可随时切回。
-5. 选中 Liquid Glass 风格后用 ⌘Q 完全退出，再启动检查材质、布局、壁纸裁剪、配色、字体、Markdown 和明暗模式。切回经典琉璃后再重启一次。
+样式通过 `assets/liquid-glass.css` 在 `layout-custom.css` 之后注入。主窗口的侧边栏、会话列表和消息右键菜单使用方向性高光和边缘阴影。独立聊天、聊天记录和看图等窗口的菜单也会跟随材质设置。系统开启降低透明度时，上述玻璃表面使用实色并关闭背景模糊。
 
 材质问题可立即切回经典琉璃。若需回退代码，完全退出 QQ 后恢复备份插件目录，保留原数据目录。
 
@@ -192,7 +184,7 @@ assets/                     其他样式、MCU、图标与预览素材
 
 本项目代码采用 [MIT 许可证](LICENSE)，保留原版琉璃及 macOS Fork 的版权声明。随包附带的第三方代码适用各自的许可，参见[第三方许可与来源说明](THIRD_PARTY_NOTICES.md)。
 
-行内 Markdown 沿用上游继承的 BetterQQNT 实现及归属，原始项目、版本和具体许可证尚未核实。
+旧版行内 Markdown 源自上游的 BetterQQNT 实现，原始项目、版本和具体许可证尚未核实。
 
 <div align="center">
 <sub>原项目：<a href="https://github.com/LilycleHeart/qqnt-liuli-theme">LilycleHeart/qqnt-liuli-theme</a> · macOS Fork：<a href="https://github.com/Oceansdd/qqnt-liuli-theme-macOS">Oceansdd/qqnt-liuli-theme-macOS</a> · 基于 <a href="https://github.com/LiteLoaderQQNT/LiteLoaderQQNT">LiteLoaderQQNT</a></sub>

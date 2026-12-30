@@ -39,9 +39,10 @@
   const TOGGLE_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const ROW_PROPS = ['height', 'min-height', 'max-height', 'padding-top', 'padding-bottom',
-    'margin-top', 'margin-bottom', 'box-sizing', 'overflow', 'transition'];
+    'margin-top', 'margin-bottom', 'box-sizing', 'overflow', 'clip-path', 'transition'];
   let toggleMotion = null;
   const HEAD_H = 28; // 小标题占的行顶部高度，和 pin-groups.css 保持一致
+  const COLLAPSED_HEAD_H = 36;
 
   // 当前配置。onToggleCollapsed 由 index.js 注入：回调里写回设置并重新 apply。
   const opts = {
@@ -61,6 +62,8 @@
   let fullRefresh = false;
   let surfaceRun = [], surfaceFirst = false, surfaceComplete = false;
   const surfaceStyles = new WeakMap();
+  const viewportCompCache = new WeakMap();
+  let expandedViewport = null;
 
   function rememberStyle(node, properties) {
     return properties.map(name => [name, node.style.getPropertyValue(name), node.style.getPropertyPriority(name)]);
@@ -73,7 +76,7 @@
     }
   }
 
-  function stopToggleMotion() {
+  function stopToggleMotion(skipRefresh = false) {
     const state = toggleMotion;
     if (!state) return;
     toggleMotion = null;
@@ -87,9 +90,8 @@
       }
     }
     if (state.heading) {
-      state.heading.node.style.cssText = state.heading.style;
-      state.heading.parent.insertBefore(state.heading.node,
-        state.heading.next?.parentNode === state.heading.parent ? state.heading.next : null);
+      state.heading.node.style.setProperty('transition', 'none', 'important');
+      restoreStyle(state.heading.node, state.heading.style.filter(([name]) => name !== 'transition'));
     }
     state.root.removeAttribute('data-liuli-pin-motion');
     // Commit the final CSS geometry while transitions remain disabled. Restoring
@@ -101,11 +103,16 @@
       for (const content of entry.content)
         restoreStyle(content.node, content.style.filter(([name]) => name === 'transition'));
     }
-    // An interrupted transition can finish without another ResizeObserver
-    // delivery (its content box may already be zero). Snap the paint surface
-    // to the final collapsed/expanded geometry before the next refresh.
-    if (root?.isConnected) syncSurface(surfaceRun, surfaceFirst, surfaceComplete);
-    schedule();
+    if (state.heading) {
+      restoreStyle(state.heading.node, state.heading.style.filter(([name]) => name === 'transition'));
+    }
+    if (!skipRefresh) {
+      // An interrupted transition can finish without another ResizeObserver
+      // delivery (its content box may already be zero). Snap the paint surface
+      // to the final collapsed/expanded geometry before the next refresh.
+      if (root?.isConnected) syncSurface(surfaceRun, surfaceFirst, surfaceComplete);
+      schedule();
+    }
   }
 
   function captureToggleRows() {
@@ -115,7 +122,9 @@
     return rows.map(node => {
       const height = node.getBoundingClientRect().height;
       const css = getComputedStyle(node);
-      return { node, height,
+      const heading = node.querySelector(':scope > .liuli-pin-heading');
+      const headingHeight = heading ? heading.getBoundingClientRect().height : 0;
+      return { node, height, headingHeight,
         top: height ? parseFloat(css.paddingTop) : 0,
         bottom: height ? parseFloat(css.paddingBottom) : 0,
         marginTop: height ? parseFloat(css.marginTop) : 0,
@@ -130,11 +139,14 @@
 
   function animateToggle(before) {
     if (!before?.length || reducedMotion.matches || document.hidden) return;
-    // Measure the real rows at their natural expanded sizes for this local
-    // animation. The native uniform virtualizer does not remeasure each row.
-    dropAttr(root, 'data-liuli-pin-collapsed');
-    recompute();
-    if (before.some(entry => entry.node.parentElement !== inner)) { reflectAttrs(); return; }
+    // 在不翻转 data-liuli-pin-collapsed 的前提下先启用 motion 标记，读取展开态自然行高
+    setAttr(root, 'data-liuli-pin-motion', '');
+    if (before.some(entry => entry.node.parentElement !== inner)) {
+      dropAttr(root, 'data-liuli-pin-motion');
+      reflectAttrs();
+      recompute();
+      return;
+    }
     const state = { root, rows: [], timer: 0, heading: null };
     for (const entry of before) {
       const node = entry.node;
@@ -145,41 +157,58 @@
         marginBottom: 0
       } : { height: node.getBoundingClientRect().height, top: parseFloat(css.paddingTop), bottom: parseFloat(css.paddingBottom),
         marginTop: parseFloat(css.marginTop), marginBottom: parseFloat(css.marginBottom) };
-      state.rows.push({ ...entry, target, style: rememberStyle(node, ROW_PROPS),
+      state.rows.push({ ...entry, first, target, style: rememberStyle(node, ROW_PROPS),
         content: entry.content.map(content => ({ ...content, style: rememberStyle(content.node, ['opacity', 'transition']) })) });
     }
-    // The header occupies the fixed prefix above its row. Lift only our own
-    // header during row clipping; native rows and listeners stay in place.
-    const headerRow = state.rows.find(entry => ['first', 'single'].includes(entry.node.getAttribute(PIN)))?.node;
-    const heading = headerRow?.querySelector(':scope > .liuli-pin-heading');
+    // 标题保留在首行内部避免 DOM 重挂载，首行改用 clip-path 裁切正文同时放行 top: -28px 标题
+    const headerEntry = state.rows.find(entry => entry.first);
+    const heading = headerEntry?.node.querySelector(':scope > .liuli-pin-heading');
     if (heading) {
-      state.heading = { node: heading, parent: heading.parentNode, next: heading.nextSibling,
-        row: headerRow, style: heading.style.cssText };
-      root.appendChild(heading);
+      state.heading = {
+        node: heading,
+        row: headerEntry.node,
+        startHeight: headerEntry.headingHeight || (opts.collapsed ? HEAD_H : COLLAPSED_HEAD_H),
+        targetHeight: opts.collapsed ? COLLAPSED_HEAD_H : HEAD_H,
+        style: rememberStyle(heading, ['height', 'transition'])
+      };
     }
     toggleMotion = state;
-    setAttr(root, 'data-liuli-pin-motion', '');
-    reflectAttrs();
     const write = (node, values) => {
       for (const [name, value] of Object.entries(values)) node.style.setProperty(name, value, 'important');
     };
     const dimensions = entry => ({ height: entry.height + 'px', 'padding-top': entry.top + 'px',
       'padding-bottom': entry.bottom + 'px', 'margin-top': entry.marginTop + 'px', 'margin-bottom': entry.marginBottom + 'px' });
     for (const entry of state.rows) {
-      write(entry.node, { transition: 'none', 'box-sizing': 'border-box', 'min-height': '0', 'max-height': 'none',
-        overflow: 'clip', ...dimensions(entry) });
+      write(entry.node, {
+        transition: 'none',
+        'box-sizing': 'border-box',
+        'min-height': '0',
+        'max-height': 'none',
+        overflow: entry.first ? 'visible' : 'clip',
+        'clip-path': entry.first ? 'inset(-28px 0 0 0 round 12px)' : 'none',
+        ...dimensions(entry)
+      });
       for (const content of entry.content) write(content.node, { transition: 'none', opacity: content.opacity });
     }
-    // Establish current sizes before setting the targets. Reversing a toggle
-    // starts at the current interpolation, and the browser advances each frame.
+    if (state.heading) {
+      write(state.heading.node, { transition: 'none', height: state.heading.startHeight + 'px' });
+    }
+    // Establish current sizes before flipping collapsed once and starting transitions
     root.getBoundingClientRect();
     syncSurface(surfaceRun, surfaceFirst, surfaceComplete);
+    reflectAttrs();
     const transition = ['height', 'padding-top', 'padding-bottom', 'margin-top', 'margin-bottom']
       .map(name => name + ' ' + TOGGLE_MS + 'ms ' + TOGGLE_EASE).join(',');
     for (const entry of state.rows) {
       write(entry.node, { transition, ...dimensions(entry.target) });
       for (const content of entry.content) write(content.node, {
         transition: 'opacity ' + TOGGLE_MS + 'ms ' + TOGGLE_EASE, opacity: opts.collapsed ? '0' : '1'
+      });
+    }
+    if (state.heading) {
+      write(state.heading.node, {
+        transition: 'height ' + TOGGLE_MS + 'ms ' + TOGGLE_EASE,
+        height: state.heading.targetHeight + 'px'
       });
     }
     state.timer = setTimeout(stopToggleMotion, TOGGLE_MS + 34);
@@ -254,7 +283,7 @@
   }
 
   function syncHeader(row, role, countText) {
-    let header = toggleMotion?.heading?.row === row ? toggleMotion.heading.node : row.querySelector(':scope > .liuli-pin-heading');
+    let header = row.querySelector(':scope > .liuli-pin-heading');
     if (role !== 'first' && role !== 'single') {
       if (header) header.remove();
       return;
@@ -274,6 +303,7 @@
 
   function recompute(measurements = new Map()) {
     if (!root || !root.isConnected) {
+      restoreCollapsedVirtualRange();
       unbind();
       clearRoot(root);
       root = null;
@@ -289,6 +319,7 @@
     // 滚动容器可能比 inner 晚出现（或者被整体替换），每次重算顺手校一次。
     bindScroll();
     if (!inner) {
+      restoreCollapsedVirtualRange();
       syncResize();
       clearMarks();
       return;
@@ -373,27 +404,18 @@
     }
     if (!first || !last) {
       if (surface) surface.remove();
+      if (!toggleMotion) syncCollapsedVirtualRange();
       return;
     }
     const host = rectOf(root);
     const viewport = scroller ? rectOf(scroller) : host;
-    let headingCss;
-    if (toggleMotion?.heading) {
-      const { row } = toggleMotion.heading;
-      const rect = rectOf(row), top = rect.top - HEAD_H;
-      const clipTop = Math.max(0, viewport.top - top), clipBottom = Math.max(0, top + HEAD_H - viewport.bottom);
-      headingCss = 'position:absolute;top:' + (top - host.top) + 'px;left:' + (rect.left - host.left + 12) +
-        'px;right:' + (host.right - rect.right + 12) + 'px;display:flex;clip-path:inset(' + clipTop + 'px 0 ' + clipBottom + 'px 0);';
-    }
-    // Finish all geometry reads before adding/styling our absolute paint nodes.
-    // A one-row/collapsed group and its moving header reuse the same row rect.
+    // Finish all geometry reads before adding/styling our absolute paint nodes
     if (!surface) {
       surface = document.createElement('div');
       surface.className = 'liuli-pin-surface';
       surface.setAttribute('aria-hidden', 'true');
       root.appendChild(surface);
     }
-    if (headingCss !== undefined) toggleMotion.heading.node.style.cssText = headingCss;
     // 底板是滚动容器外的兄弟节点，必须主动裁到可视区，不能滚到搜索框后面。
     const firstTop = first.top - (realFirst && root.hasAttribute(PREFIX) ? HEAD_H : 0);
     const top = Math.max(firstTop, viewport.top, host.top);
@@ -404,6 +426,7 @@
     if (bottom <= top || right <= left) {
       if (surface.style.display !== 'none') surface.style.display = 'none';
       surfaceStyles.delete(surface);
+      if (!toggleMotion) syncCollapsedVirtualRange();
       return;
     }
     const roundTop = realFirst && firstTop >= Math.max(viewport.top, host.top);
@@ -417,6 +440,98 @@
       surface.style.cssText = css;
       surfaceStyles.set(surface, css);
     }
+    if (!toggleMotion) syncCollapsedVirtualRange();
+  }
+
+  function isLiveViewport(entry) {
+    return !!(entry && entry.root?.isConnected && entry.vl?.isConnected &&
+      entry.root.contains(entry.vl) && !entry.comp?.isUnmounted &&
+      entry.comp?.subTree?.el === entry.vl);
+  }
+
+  function restoreCollapsedVirtualRange() {
+    const entry = expandedViewport;
+    if (!entry) return;
+    expandedViewport = null;
+    if (!isLiveViewport(entry)) return;
+    try {
+      entry.comp.ctx?.setDataRange?.();
+      entry.comp.ctx?.updateRenderList?.();
+    } catch (e) {}
+  }
+
+  function findViewportComponent(vl) {
+    if (!vl) return null;
+    const cached = viewportCompCache.get(vl);
+    if (cached && !cached.isUnmounted && cached.subTree?.el === vl) return cached;
+    let host = vl;
+    while (host && !host._vnode) host = host.parentElement;
+    if (!host?._vnode) return null;
+    const seen = new Set();
+    let found = null;
+    const walk = (vn, depth) => {
+      if (!vn || typeof vn !== 'object' || seen.has(vn) || depth > 80 || found) return;
+      seen.add(vn);
+      const c = vn.component;
+      if (c && !c.isUnmounted) {
+        if (c.subTree?.el === vl) {
+          found = c;
+          return;
+        }
+        walk(c.subTree, depth + 1);
+      }
+      if (Array.isArray(vn.children)) {
+        for (const ch of vn.children) walk(ch, depth + 1);
+      }
+    };
+    walk(host._vnode, 0);
+    if (found) viewportCompCache.set(vl, found);
+    return found;
+  }
+
+  function syncCollapsedVirtualRange() {
+    try {
+      if (expandedViewport && !isLiveViewport(expandedViewport)) {
+        restoreCollapsedVirtualRange();
+      }
+      if (!root?.isConnected || !inner?.isConnected || !scroller) {
+        restoreCollapsedVirtualRange();
+        return;
+      }
+      const vl = root.querySelector('.viewport-list');
+      const comp = findViewportComponent(vl);
+      if (expandedViewport && (expandedViewport.vl !== vl || expandedViewport.comp !== comp)) {
+        restoreCollapsedVirtualRange();
+      }
+      const groupOff = opts.group === false;
+      const prefixCleared = typeof root.hasAttribute === 'function' && !root.hasAttribute(PREFIX);
+      if (!opts.collapsed || groupOff || prefixCleared) {
+        if (expandedViewport && expandedViewport.vl === vl && expandedViewport.comp === comp) {
+          restoreCollapsedVirtualRange();
+        }
+        return;
+      }
+      if (typeof surfaceRun !== 'undefined' && Array.isArray(surfaceRun) && surfaceRun.length === 0) return;
+      if (!comp || !vl?.isConnected || comp.isUnmounted || toggleMotion) return;
+      const cur = comp.setupState?.currentDataRange;
+      const total = Number(comp.ctx?.totalCount ?? comp.props?.dataSource?.length ?? 0);
+      const itemH = Number(comp.setupState?.itemHeight) || 64;
+      if (!cur || !Number.isFinite(cur.from) || !Number.isFinite(cur.length) || cur.from + cur.length >= total) return;
+      const vpBottom = scroller.getBoundingClientRect().bottom;
+      const lastEl = inner.lastElementChild;
+      if (!lastEl) return;
+      const lastBottom = lastEl.getBoundingClientRect().bottom;
+      if (lastBottom >= vpBottom + itemH * 2) return;
+      const extra = Math.max(1, Math.ceil((vpBottom + itemH * 2 - lastBottom) / itemH));
+      const nextLen = Math.min(total - cur.from, cur.length + extra);
+      if (nextLen <= cur.length) return;
+      expandedViewport = { root, vl, comp };
+      comp.setupState.currentDataRange = { from: cur.from, length: nextLen };
+      comp.ctx?.updateRenderList?.();
+      if ((comp.setupState?.renderedList?.length ?? 0) < nextLen && typeof comp.ctx?.renderViewportList === 'function') {
+        comp.ctx.renderViewportList(cur.from, nextLen);
+      }
+    } catch (e) {}
   }
 
   function schedule() {
@@ -435,7 +550,7 @@
         // scrolling, transforms and a replacement inner are measured afresh.
         const measurements = new Map();
         if (refresh || !root?.isConnected || !inner?.isConnected ||
-          (surfaceRun.length > 0 && atListTop(inner, measurements) !== surfaceFirst)) recompute(measurements);
+          ((surfaceRun.length > 0 || root?.hasAttribute?.(PREFIX)) && atListTop(inner, measurements) !== surfaceFirst)) recompute(measurements);
         else syncSurface(surfaceRun, surfaceFirst, surfaceComplete);
       } catch (e) {}
     });
@@ -561,9 +676,14 @@
     fullRefresh = false;
   }
 
+  function findActiveRoot() {
+    return [...document.querySelectorAll('.recent-contact')].find(list => list.offsetWidth > 0 && list.offsetHeight > 0) || null;
+  }
+
   function mount() {
-    const next = [...document.querySelectorAll('.recent-contact')].find(list => list.offsetWidth > 0 && list.offsetHeight > 0) || null;
+    const next = findActiveRoot();
     if (next !== root || !root || !root.isConnected) {
+      restoreCollapsedVirtualRange();
       unbind();
       // QQ 可能保留旧列表节点供稍后复用，移出文档后也必须恢复其原状。
       clearRoot(root);
@@ -578,11 +698,24 @@
   }
 
   function apply(options) {
-    const animate = options && opts.group && options.group !== false && root?.isConnected &&
-      typeof options.collapsed === 'boolean' && options.collapsed !== opts.collapsed;
-    const previousRoot = root;
-    const before = animate ? captureToggleRows() : null;
-    if (animate) stopToggleMotion();
+    const canAnimate = !!(options && opts.group && options.group !== false && root?.isConnected &&
+      typeof options.collapsed === 'boolean' && options.collapsed !== opts.collapsed &&
+      !reducedMotion.matches && !document.hidden);
+    if (canAnimate && findActiveRoot() === root) {
+      const before = captureToggleRows();
+      stopToggleMotion(true);
+      Object.assign(opts, options);
+      if (opts.color) setAttr(root, 'data-liuli-pin-color', '1');
+      else dropAttr(root, 'data-liuli-pin-color');
+      if (before?.length) {
+        animateToggle(before);
+        return;
+      }
+      reflectAttrs();
+      recompute();
+      return;
+    }
+    if (toggleMotion) stopToggleMotion(true);
     if (options) Object.assign(opts, options);
     // group 关掉等同于 clear：不监听、不留标记，列表恢复 QQ 原样。
     if (!opts.group) {
@@ -594,11 +727,11 @@
     if (!mount()) return;
     try {
       recompute();
-      if (before && root === previousRoot) animateToggle(before);
     } catch (e) {}
   }
 
   function clear() {
+    restoreCollapsedVirtualRange();
     opts.group = false;
     unbind();
     clearRoot(root);

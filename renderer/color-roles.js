@@ -129,8 +129,10 @@ function el(tag, cls, text) {
 export function buildRoleControls(host, onChange) {
     const box = el("div", "liuli-roles");
     host.appendChild(box);
-    box.appendChild(el("div", "liuli-panel__group", "配色"));
-    box.appendChild(el("div", "liuli-field__hint", "颜色都从壁纸取色派生，这里决定每个位置用哪一种颜色。"));
+    if (!host.classList.contains("liuli-settings-group__content")) {
+        box.appendChild(el("div", "liuli-panel__group", "配色"));
+        box.appendChild(el("div", "liuli-field__hint", "颜色都从壁纸取色派生，这里决定每个位置用哪一种颜色。"));
+    }
 
     // 预览：直接用 body 上的气泡变量，改了立刻看得到
     const pv = el("div", "liuli-roles-preview");

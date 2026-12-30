@@ -26,12 +26,15 @@ body {
    * 1px solid var(--ll-stroke-3, rgba(var(--ll-tint-rgb), 0.08)) */
   --ll-card-border: none;
   --ll-hairline: var(--ll-stroke-3, rgba(var(--ll-tint-rgb), 0.08));
-  --ll-glow-brand: 0 0 10px rgba(var(--ll-brand-rgb), var(--ll-glow-strength, 0.15));
-  --ll-card-shadow: var(--ll-glow-brand), var(--ll-shadow);
+  --ll-glow-brand: 0 0 calc(6px + 18px * var(--ll-glow-strength, 0.15)) rgba(var(--ll-brand-rgb), calc(var(--ll-glow-strength, 0.15) * 0.65));
+  --ll-glow-soft: 0 0 calc(4px + 10px * var(--ll-glow-strength, 0.15)) rgba(var(--ll-brand-rgb), calc(var(--ll-glow-strength, 0.15) * 0.25));
+  --ll-card-shadow: var(--ll-shadow);
+  --ll-card-shadow-glow: var(--ll-glow-brand), var(--ll-shadow);
 }
 
 /* ── 外框：去掉 QQ 的 4px 外边距与 8/5 圆角，改为统一 8px 留白 ── */
 .global-container .container-content {
+  position: relative !important;
   margin: 0 !important;
   padding: 0 var(--ll-dock-gap) var(--ll-dock-gap) !important;
   box-sizing: border-box !important;
@@ -134,7 +137,7 @@ body:where(:not([data-liuli-input-layout="native"])) .aio .chat-input-area > .ms
 .tab-item-mask.is-active {
   background: var(--ll-primary-container, rgba(var(--ll-brand-rgb), 0.32)) !important;
   border-radius: 12px !important;
-  box-shadow: var(--ll-card-shadow) !important;
+  box-shadow: var(--ll-glow-soft), var(--ll-shadow) !important;
 }
 .tab-item:has(.tab-item-mask.is-active) .tab-item-img,
 .tab-item:has(.tab-item-mask.is-active) svg {
@@ -167,7 +170,7 @@ body:where(:not([data-liuli-input-layout="native"])) .aio .chat-input-area > .ms
   background-repeat: no-repeat !important;
   background-position: left center !important;
   background-size: 3px 18px !important;
-  box-shadow: var(--ll-card-shadow) !important;
+  box-shadow: var(--ll-shadow) !important;
   color: var(--ll-on-primary-container) !important;
 }
 .recent-contact-item--selected .item__content * {
@@ -220,6 +223,10 @@ body[data-liuli-input-layout="telegram"] .aio .chat-input-area::before {
   }
 }
 
+
+.contact-top-bar .q-input:focus-within {
+  box-shadow: var(--ll-glow-soft), var(--ll-shadow) !important;
+}
 
 /* ════════════════════════════════════════════════════════════
  * 顶部悬浮控件（DSH WindowControls 的做法）
@@ -307,9 +314,9 @@ body[data-liuli-scope="main"]:not([data-liuli-tb="native"]) .window-title-bar .w
  * ::before 向左延伸 14px 作为感应区，滑出后鼠标仍在元素范围内，不会抖动。
  * ════════════════════════════════════════════════════════════ */
 .global-container .container-content > .container-sidebar {
-  position: fixed !important;
+  position: absolute !important;
   left: var(--ll-dock-gap) !important;
-  top: 40px !important;
+  top: 0 !important;
   bottom: var(--ll-dock-gap) !important;
   height: auto !important;
   z-index: 3000 !important;
@@ -321,7 +328,7 @@ body[data-liuli-scope="main"]:not([data-liuli-tb="native"]) .window-title-bar .w
 .global-container .container-content > .container-sidebar:hover,
 .global-container .container-content > .container-sidebar:has(:focus-visible) {
   transform: translateX(0) !important;
-  box-shadow: var(--ll-card-shadow), var(--ll-shadow-float) !important;
+  box-shadow: var(--ll-float-shadow) !important;
 }
 .global-container .container-content > .container-sidebar::before {
   content: "" !important;
@@ -608,7 +615,7 @@ body[data-liuli-scope="main"] .global-container .container-content > .container-
 body[data-liuli-scope="main"] .global-container .container-content > .container-sidebar:has(:focus-visible) {
   transform: translateX(0) !important;
   transition-delay: 0s !important;
-  box-shadow: var(--ll-card-shadow), var(--ll-shadow-float) !important;
+  box-shadow: var(--ll-float-shadow) !important;
   --ll-material-opacity: 0.92;
 }
 body[data-liuli-scope="main"][data-liuli-r-nav] .global-container .container-content > .container-sidebar {
@@ -652,7 +659,7 @@ body[data-liuli-scope="main"] #liuli-nav-handle:hover {
   color: var(--ll-on-glass);
 }
 /* 导航展开后把手让开 */
-body[data-liuli-scope="main"]:has(.container-sidebar:hover) #liuli-nav-handle {
+body[data-liuli-scope="main"] #liuli-nav-handle[data-liuli-sidebar-hover][data-liuli-sidebar-hover] {
   opacity: 0;
 }
 
@@ -736,6 +743,8 @@ body[data-liuli-scope] .expression-panel > *:not(:empty),
 body[data-liuli-scope] .bot-panel-wrapper,
 body[data-liuli-scope] .handoff-menu,
 body[data-liuli-scope] .q-float-card,
+body[data-liuli-scope] .download-box,
+body[data-liuli-scope] .attribute-panel,
 body[data-liuli-scope] .main-search .search-result,
 body[data-liuli-scope] .aio .panel-container {
   background: var(--ll-noise), var(--ll-menu-bg, var(--ll-float-bg)) !important;
@@ -777,6 +786,7 @@ body[data-liuli-scope] .q-context-menu .q-context-menu,
 body[data-liuli-scope] .q-dialog-main .q-dialog-main,
 body[data-liuli-scope] .q-dialog .q-dialog-main,
 body[data-liuli-scope] .mini-buddy .buddy-profile,
+body[data-liuli-scope] :is(.q-popup__main, .q-dialog, .q-dialog-main) .attribute-panel,
 body[data-liuli-scope] .expression-panel .sticker-panel .sticker-panel {
   background: transparent !important;
   backdrop-filter: none !important;
@@ -847,7 +857,7 @@ body .q-popup__modal {
 /* 弹层里的文字/图标：统一走 onSurface 体系，次要文字不低于 on-glass-2 */
 body[data-liuli-scope] :is(.q-context-menu, .q-menu, .q-popup__main, .q-dialog-main, .q-dialog, .mini-buddy,
   .buddy-profile, .group-profile-card, .group-member-card, .menu-stickers-panel, .editor-at-panel,
-  .bot-panel-wrapper, .q-float-card, .pulldown-menu, .q-pulldown-menu-wrapper, .panel-container) {
+  .bot-panel-wrapper, .q-float-card, .download-box, .attribute-panel, .pulldown-menu, .q-pulldown-menu-wrapper, .panel-container) {
   --text_primary: var(--ll-on-glass);
   --text_secondary: var(--ll-on-glass-2);
   --text_tertiary: var(--ll-on-glass-2);
@@ -858,6 +868,30 @@ body[data-liuli-scope] :is(.q-context-menu, .q-menu, .q-popup__main, .q-dialog-m
   --fill_light_secondary: rgba(var(--ll-on-glass-rgb), 0.06);
   --border_standard: transparent;
 }
+body[data-liuli-scope] .download-box .t-list {
+  color: var(--ll-on-glass);
+}
+/* 群文件传输列表浮层原 bottom 55px 压入 70px 底栏内，上移至底栏上方 8px 悬浮间距 */
+body[data-liuli-scope] .group-file-footer-container .transfer-list {
+  bottom: 78px !important;
+}
+/* 群文件底栏自身 backdrop-filter 会形成 Backdrop Root 阻断子级传输列表浮层模糊，移至伪元素保留底栏磨砂并放行浮层模糊 */
+body[data-liuli-scope] .file-area-container .file-area-container-group-file-footer:not(.is-linux) {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body[data-liuli-scope] .file-area-container .file-area-container-group-file-footer:not(.is-linux)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--nt_bg_white_2_50_2_alpha);
+  backdrop-filter: blur(50px);
+  -webkit-backdrop-filter: blur(50px);
+  pointer-events: none;
+}
 /* 菜单项：DSH 菜单的 8px 圆角 + 品牌悬停 */
 body .q-context-menu-item {
   border-radius: 8px !important;
@@ -865,6 +899,80 @@ body .q-context-menu-item {
 }
 body .q-context-menu-item:hover {
   background: rgba(var(--ll-brand-rgb), 0.14) !important;
+}
+/* 右键菜单项：暗色玻璃下普通文字和图标改用中性偏白，避免被 liuli.css 的 a 链接规则染成强调色
+ * 覆盖消息、会话列表与子菜单等 .q-context-menu-item，不挂到菜单容器以免波及表情栏与其他弹层 */
+body[data-liuli-scope] .q-context-menu-item:not(#ll) {
+  --ll-ctx-fg: var(--ll-on-glass);
+  --ll-ctx-fg-hover: var(--ll-on-glass);
+  --ll-ctx-fg-muted: var(--ll-on-glass-2);
+  --ll-ctx-fg-disabled: var(--ll-on-glass-3);
+}
+body[data-liuli-scope][q-theme="dark"]:not([data-liuli-dark="0"]) .q-context-menu-item:not(#ll),
+body[data-liuli-scope].q-theme-tokens-dark:not([data-liuli-dark="0"]) .q-context-menu-item:not(#ll),
+body[data-liuli-scope][data-liuli-dark="1"] .q-context-menu-item:not(#ll) {
+  --ll-ctx-fg: #f3f3f3;
+  --ll-ctx-fg-hover: #ffffff;
+  --ll-ctx-fg-muted: rgba(243, 243, 243, 0.72);
+  --ll-ctx-fg-disabled: rgba(243, 243, 243, 0.48);
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):not(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled, .is-danger, .danger, .q-context-menu-item--danger, .q-context-menu-item--error, .q-context-menu-item--red, [class*="danger"], [class*="error"], [data-danger], [style*="error" i], [style*="danger" i]) {
+  --text_primary: var(--ll-ctx-fg);
+  --text-primary: var(--ll-ctx-fg);
+  --text_black: var(--ll-ctx-fg);
+  --icon_primary: var(--ll-ctx-fg);
+  --icon-primary: var(--ll-ctx-fg);
+  --icon_black: var(--ll-ctx-fg);
+  --text_secondary: var(--ll-ctx-fg-muted);
+  --text_primary_light: var(--ll-ctx-fg-muted);
+  --text-primary-light: var(--ll-ctx-fg-muted);
+  --text_secondary_01: var(--ll-ctx-fg-muted);
+  --text-secondary-01: var(--ll-ctx-fg-muted);
+  --icon_secondary: var(--ll-ctx-fg-muted);
+  --icon_secondary_01: var(--ll-ctx-fg-muted);
+  --icon-secondary-01: var(--ll-ctx-fg-muted);
+  color: var(--ll-ctx-fg) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):not(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled, .is-danger, .danger, .q-context-menu-item--danger, .q-context-menu-item--error, .q-context-menu-item--red, [class*="danger"], [class*="error"], [data-danger], [style*="error" i], [style*="danger" i]) :is(a, .link, .q-context-menu-item__text, .q-context-menu-item__icon, .q-icon):not([class*="danger"], [class*="error"], [style*="error" i], [style*="danger" i]) {
+  color: var(--ll-ctx-fg) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):not(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled, .is-danger, .danger, .q-context-menu-item--danger, .q-context-menu-item--error, .q-context-menu-item--red, [class*="danger"], [class*="error"], [data-danger], [style*="error" i], [style*="danger" i]):hover {
+  --text_primary: var(--ll-ctx-fg-hover);
+  --text-primary: var(--ll-ctx-fg-hover);
+  --text_black: var(--ll-ctx-fg-hover);
+  --icon_primary: var(--ll-ctx-fg-hover);
+  --icon-primary: var(--ll-ctx-fg-hover);
+  --icon_black: var(--ll-ctx-fg-hover);
+  color: var(--ll-ctx-fg-hover) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):not(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled, .is-danger, .danger, .q-context-menu-item--danger, .q-context-menu-item--error, .q-context-menu-item--red, [class*="danger"], [class*="error"], [data-danger], [style*="error" i], [style*="danger" i]):hover :is(a, .link, .q-context-menu-item__text, .q-context-menu-item__icon, .q-icon):not([class*="danger"], [class*="error"], [style*="error" i], [style*="danger" i]) {
+  color: var(--ll-ctx-fg-hover) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):is(.is-danger, .danger, .q-context-menu-item--danger, .q-context-menu-item--error, .q-context-menu-item--red, [class*="danger"], [class*="error"], [data-danger], [style*="error" i], [style*="danger" i]):not(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled) {
+  --text_primary: var(--ll-danger);
+  --text-primary: var(--ll-danger);
+  --icon_primary: var(--ll-danger);
+  --icon-primary: var(--ll-danger);
+  color: var(--ll-danger) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):is(.is-danger, .danger, .q-context-menu-item--danger, .q-context-menu-item--error, .q-context-menu-item--red, [class*="danger"], [class*="error"], [data-danger], [style*="error" i], [style*="danger" i]):not(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled) :is(a, .link, .q-context-menu-item__text, .q-context-menu-item__icon, .q-icon) {
+  color: var(--ll-danger) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):is(.is-danger, .danger, .q-context-menu-item--danger, .q-context-menu-item--error, .q-context-menu-item--red, [class*="danger"], [class*="error"], [data-danger], [style*="error" i], [style*="danger" i]):not(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled):hover {
+  background: color-mix(in srgb, var(--ll-danger) 14%, transparent) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):is(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled) {
+  --text_primary: var(--ll-ctx-fg-disabled);
+  --text-primary: var(--ll-ctx-fg-disabled);
+  --icon_primary: var(--ll-ctx-fg-disabled);
+  --icon-primary: var(--ll-ctx-fg-disabled);
+  color: var(--ll-ctx-fg-disabled) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):is(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled) :is(a, .link, .q-context-menu-item__text, .q-context-menu-item__icon, .q-icon) {
+  color: var(--ll-ctx-fg-disabled) !important;
+}
+body[data-liuli-scope] .q-context-menu-item:not(#ll):is(.is-disabled, .disabled, .q-context-menu-item--disabled, [aria-disabled="true"], :disabled):hover {
+  background: transparent !important;
 }
 /* @ 成员面板的当前项（键盘上下选中的那一行）：QQ 只在 q-theme=dark 下写了 rgba(255,255,255,0.2)，
  * 琉璃亮色时白底叠白看不见，暗色时浅灰底上字只有 4:1。按 M3 选中态用 primaryContainer + onPrimaryContainer，
@@ -934,17 +1042,22 @@ body[data-liuli-r-nav] #liuli-nav-handle::after {
  * 第 6 轮（2026-10-28）
  * ════════════════════════════════════════════════════════════ */
 
-/* ── 系统头像：浅底深图标（用户要求对调） ── */
+/* 系统头像：高对比主题色底配白色图标，兼容写死 fill="white" 的外部 SVG */
 body .avatar.avatar-sys,
 body [class*="avatar-sys"] {
-  background: var(--ll-on-primary-container) !important;
-  background-color: var(--ll-on-primary-container) !important;
-  color: var(--ll-primary-container) !important;
+  background: var(--ll-brand) !important;
+  background-color: var(--ll-brand) !important;
+  color: #ffffff !important;
+}
+body[data-liuli-dark="1"] .avatar.avatar-sys,
+body[data-liuli-dark="1"] [class*="avatar-sys"] {
+  background: color-mix(in srgb, var(--ll-brand) 48%, #000) !important;
+  background-color: color-mix(in srgb, var(--ll-brand) 48%, #000) !important;
 }
 body .avatar.avatar-sys .q-svg-icon,
 body .avatar.avatar-sys svg,
 body [class*="avatar-sys"] .q-svg-icon {
-  color: var(--ll-primary-container) !important;
+  color: #ffffff !important;
   fill: currentColor;
 }
 
@@ -1060,13 +1173,13 @@ body[data-liuli-r-nav] .global-container .container-content > .container-sidebar
   background: var(--ll-card-bg) !important;
   backdrop-filter: var(--ll-card-blur-strong) !important;
   -webkit-backdrop-filter: var(--ll-card-blur-strong) !important;
-  box-shadow: var(--ll-card-shadow) !important;
+  box-shadow: var(--ll-float-shadow) !important;
 }
 body .chat-input-area > .chat-func-bar.liuli-expanded {
   background: var(--ll-card-bg) !important;
   backdrop-filter: var(--ll-card-blur-strong) !important;
   -webkit-backdrop-filter: var(--ll-card-blur-strong) !important;
-  box-shadow: var(--ll-card-shadow) !important;
+  box-shadow: var(--ll-card-shadow-glow) !important;
 }
 /* 输入区自身不能挂 backdrop-filter（会让 ProseMirror 不绘制），
  * 用 DSH composer-card 的做法：磨砂放在 ::before 上，内容在其上方。 */
@@ -1086,7 +1199,7 @@ body:where(:not([data-liuli-input-layout="native"])) .aio .chat-input-area::befo
   inset: 0 var(--ll-composer-right-inset, 0px) 0 var(--ll-composer-left-inset) !important;
   z-index: -1 !important;
   border-radius: 22px !important;
-  box-shadow: var(--ll-card-shadow) !important;
+  box-shadow: var(--ll-card-shadow-glow) !important;
   background: var(--ll-card-bg) !important;
   backdrop-filter: var(--ll-card-blur-strong) !important;
   -webkit-backdrop-filter: var(--ll-card-blur-strong) !important;
@@ -1711,11 +1824,11 @@ body .group-box__wrapper .group-box__toggle:has(.toggle-button--unfold) i.group-
  * 再点一次已选中的会话，QQ 会收起聊天面板，显示空白页（.empty-panel.empty-aio）。
  * 这时没有聊天标题栏，能拖窗口的只剩顶部 8px。空白页里没有可点的东西，整块都设成拖动区；
  * 万一里面出现按钮、链接、输入框（例如广告位），仍然保持可点。 */
-body[data-liuli-scope="main"]:not([data-liuli-tb="native"]) .empty-panel.empty-aio,
-body[data-liuli-scope="main"]:not([data-liuli-tb="native"]) .empty-panel.empty-aio .draggable-view__container {
+body[data-liuli-scope="main"] .empty-panel.empty-aio,
+body[data-liuli-scope="main"] .empty-panel.empty-aio .draggable-view__container {
   -webkit-app-region: drag !important;
 }
-body[data-liuli-scope="main"]:not([data-liuli-tb="native"]) .empty-panel.empty-aio :is(a, button, input, textarea, [role="button"], [tabindex]:not([tabindex="-1"])) {
+body[data-liuli-scope="main"] .empty-panel.empty-aio :is(a, button, input, textarea, [role="button"], [tabindex]:not([tabindex="-1"])) {
   -webkit-app-region: no-drag !important;
 }
 
@@ -1827,7 +1940,7 @@ body:where(:not([data-liuli-input-layout="native"])) .chat-input-area > .express
   pointer-events: auto;
 }
 
-body[data-liuli-scope="main"][data-liuli-hide-empty-logo] .empty-aio :is(.q-empty-page-img, .qq-logo) {
+body:is([data-liuli-scope="main"], [data-hash="#/chat"]) .empty-aio :is(.q-empty-page-img, .qq-logo) {
   display: none !important;
 }
 

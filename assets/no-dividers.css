@@ -94,20 +94,7 @@
  *   .group-box（群成员面板，独立浮层）→ 保留泛光
  *   .recent-contact / .container-sidebar / .chat-input-area（相邻拼接）→ 去掉泛光
  */
-.group-box,
-.user-profile-card:not(.topbar-profile) {
-  box-shadow:
-    0 0 calc(8px + 26px * var(--ll-glow-strength, 0.15))
-        rgba(var(--ll-brand-rgb), calc(var(--ll-glow-strength, 0.15) * 0.55)) !important;
-}
-
-/* 相邻拼接的层：完全不要外发光，避免在接缝处留下暗带 */
-.recent-contact,
-.container-sidebar,
-.chat-input-area {
-  box-shadow: none !important;
-}
-
+/* 泛光层级已统一收口至 layout.css，此处仅保留拼接层的零缝隙约束 */
 /* 接缝本身也不要留空隙，否则壁纸会从缝里透出来变成线 */
 .recent-contact {
   margin-left: 6px !important;

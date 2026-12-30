@@ -454,24 +454,7 @@ body[data-liuli-scope] :is(.q-context-menu, .q-dialog, [class*="popover"]) {
  * 这里把它接到承载层的外发光上：光晕半径与 alpha 都随设置线性变化。
  * ════════════════════════════════════════════════════════════ */
 
-.container-sidebar,
-.recent-contact,
-.group-box,
-.user-profile-card:not(.topbar-profile) {
-  box-shadow:
-    var(--ll-shadow),
-    0 0 calc(8px + 26px * var(--ll-glow-strength, 0.15)) rgba(var(--ll-brand-rgb), calc(var(--ll-glow-strength, 0.15) * 0.55)) !important;
-}
-
-/* 输入框与选中项：更强的内发光，让"激活"有品牌色暗示 */
-.recent-contact-item.active,
-.recent-contact-item--active {
-  box-shadow:
-    inset 0 0 0 1px rgba(var(--ll-brand-rgb), calc(var(--ll-glow-strength, 0.15) * 1.2)),
-    0 0 calc(6px + 14px * var(--ll-glow-strength, 0.15)) rgba(var(--ll-brand-rgb), calc(var(--ll-glow-strength, 0.15) * 0.4)) !important;
-}
-
-/* 浮动按钮与面板：泛光最明显的地方 */
+/* 泛光按层级统一由 layout.css 管理，此处仅保留浮动按钮 */
 #liuli-fab {
   box-shadow:
     var(--ll-shadow),

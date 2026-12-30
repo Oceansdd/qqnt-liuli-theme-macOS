@@ -632,6 +632,21 @@
 
 /* 配色（颜色角色，#12） */
 .liuli-roles { margin-top: 4px; }
+.liuli-settings-group__content > .liuli-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 0;
+}
+.liuli-settings-group__content > .liuli-roles > :is(.liuli-wp-fit, .liuli-mode-row, .liuli-field__hint) {
+  margin-block: 0;
+}
+.liuli-settings-group__content > .liuli-roles > .liuli-roles-preview {
+  margin: 0;
+}
+.liuli-settings-group__content > .liuli-roles > .liuli-roles-row + .liuli-field__hint:not(.liuli-lo-reset) {
+  margin-top: -7px;
+}
 .liuli-roles-row { align-items: flex-start; }
 .liuli-roles-row > span { padding-top: 6px; flex: 0 0 auto; }
 .liuli-roles-seg {
@@ -650,7 +665,7 @@
 .liuli-roles-bubble {
   max-width: 70%;
   padding: 7px 12px;
-  border-radius: 16px;
+  border-radius: 18px;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -794,7 +809,27 @@
 }
 
 .liuli-settings-group__content {
-  padding: 0 16px 14px;
+  padding: 2px 16px 16px;
+}
+.liuli-settings-group[open] > .liuli-settings-group__content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.liuli-settings-group:not([open]) > .liuli-settings-group__content {
+  display: none;
+}
+.liuli-settings-group__content > :is(.liuli-wp-fit, .liuli-field, .liuli-mode-row, .liuli-bar-right-setting, .liuli-color-source__inputs, .liuli-color-preview, .liuli-roles) {
+  margin-block: 0;
+}
+.liuli-settings-group__content > .liuli-seg {
+  align-self: flex-start;
+}
+.liuli-settings-group__content > .liuli-field__hint {
+  margin: 0;
+}
+.liuli-settings-group__content > :is(.liuli-wp-fit, .liuli-field, .liuli-seg) + .liuli-field__hint:not(.liuli-lo-reset) {
+  margin-top: -7px;
 }
 
 .liuli-color-source__inputs {
@@ -859,15 +894,6 @@
 
 body[data-liuli-liquid-glass] .liuli-color-preview__sample--selection::before {
   background-image: var(--ll-liquid-sheen, none);
-}
-
-.liuli-settings-group__content:has(> .liuli-field [data-liuli-selection-slider]) {
-  display: grid;
-  row-gap: 12px;
-}
-
-.liuli-settings-group__content:has(> .liuli-field [data-liuli-selection-slider]) > :is(.liuli-wp-fit, .liuli-field) {
-  margin-block: 0;
 }
 
 .liuli-bar-right-setting {

@@ -89,9 +89,7 @@
 }
 
 /* 右侧设置项之间的线也去掉 */
-.setting-main [class*="item"],
-.setting-main [class*="row"],
-.setting-main [class*="cell"] {
+.setting-main :is([class*="setting-item"], [class*="list-item"]):not(input, button, select, textarea, [class*="input"], [class*="hotkey"], [class*="shortcut"], [class*="key"], [class*="select"], [class*="pulldown"], [class*="button"], [class*="btn"]) {
   border-top: none !important;
   border-bottom: none !important;
 }

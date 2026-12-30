@@ -15,6 +15,13 @@ body {
   --ll-dur: 220ms;
 }
 
+/* 级联索引仅属于消息行本身，避免子元素继承触发整棵气泡重算 */
+@property --ll-enter-i {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
 /* 弹层入场动画一律用 fill-mode: backwards，不用 both（2026-11-02）：
  * 带 both 的透明度动画播完后仍然「在生效」，Chromium 会把元素当成透明度效果节点，
  * 它就成了 backdrop root，里面（含 ::before）的 backdrop-filter 只能采到自己，模糊整个失效——
@@ -28,17 +35,19 @@ body {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-body .q-context-sub-menu__container,
-body .q-menu,
-body .q-pulldown-menu .q-pulldown-menu-wrapper,
-body .pulldown-menu,
-body .q-tooltips__content,
-body .q-tooltips-v2,
-body .sidebar-tooltips__content,
-body .menu-stickers-panel,
-body .q-float-card {
-  animation: liuli-pop-in var(--ll-dur) var(--ll-ease) backwards;
-  transform-origin: top left;
+@media (prefers-reduced-motion: no-preference) {
+  body .q-context-sub-menu__container,
+  body .q-menu,
+  body .q-pulldown-menu .q-pulldown-menu-wrapper,
+  body .pulldown-menu,
+  body .q-tooltips__content,
+  body .q-tooltips-v2,
+  body .sidebar-tooltips__content,
+  body .menu-stickers-panel,
+  body .q-float-card {
+    animation: liuli-pop-in var(--ll-dur) var(--ll-ease) backwards;
+    transform-origin: top left;
+  }
 }
 /* 右键菜单只淡入：位移/缩放动画会让父菜单变成内嵌 fixed 子菜单的定位参照（见 layout.css）。
  * 淡入不能加在菜单本身（2026-11-02 用户反馈「先弹出来，模糊再一帧一帧补上，像掉帧」）：
@@ -51,11 +60,15 @@ body .q-context-menu:not(.is-pure):not(#ll) {
   box-shadow: none !important;
 }
 body .q-context-menu:not(.is-pure):not(#ll)::before {
-  animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
   box-shadow: var(--ll-float-shadow) !important;
 }
-body .q-context-menu:not(.is-pure):not(#ll) > :not(.q-context-sub-menu__container) {
-  animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
+@media (prefers-reduced-motion: no-preference) {
+  body .q-context-menu:not(.is-pure):not(#ll)::before {
+    animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
+  }
+  body .q-context-menu:not(.is-pure):not(#ll) > :not(.q-context-sub-menu__container) {
+    animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
+  }
 }
 /* #27.5 白名单兜底（2026-11-06，未实测命中；材质规则见 layout.css 同一选择器）：
  * 只对「里面装标准菜单项」的 .q-context-menu.is-pure 生效，和上面 49-59 行同一套做法——
@@ -65,19 +78,23 @@ body .q-context-menu.is-pure:has(> .q-context-menu-item):not(#ll) {
   box-shadow: none !important;
 }
 body .q-context-menu.is-pure:has(> .q-context-menu-item):not(#ll)::before {
-  animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
   box-shadow: var(--ll-float-shadow) !important;
 }
-body .q-context-menu.is-pure:has(> .q-context-menu-item):not(#ll) > :not(.q-context-sub-menu__container) {
-  animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
-}
-/* #27.5 标题栏右上角那组下拉（2026-11-06）：
- * 实测它们是 .bar-more-menu > .bar-more-menu-inner，inner 不带 .q-context-menu，
- * 所以上面这几条 :not(.is-pure) 规则一条都不命中，菜单既没材质也没入场（材质见 layout.css）。
- * 这里只补淡入：和 .q-context-menu 一样画在真正可见的一层上，
- * 不让外层 .bar-more-menu 定位壳带 transform（子菜单会跑偏）。 */
-body .bar-more-menu-inner:not(.q-context-menu):not(#ll) {
-  animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
+@media (prefers-reduced-motion: no-preference) {
+  body .q-context-menu.is-pure:has(> .q-context-menu-item):not(#ll)::before {
+    animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
+  }
+  body .q-context-menu.is-pure:has(> .q-context-menu-item):not(#ll) > :not(.q-context-sub-menu__container) {
+    animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
+  }
+  /* #27.5 标题栏右上角那组下拉（2026-11-06）：
+   * 实测它们是 .bar-more-menu > .bar-more-menu-inner，inner 不带 .q-context-menu，
+   * 所以上面这几条 :not(.is-pure) 规则一条都不命中，菜单既没材质也没入场（材质见 layout.css）
+   * 这里只补淡入：和 .q-context-menu 一样画在真正可见的一层上，
+   * 不让外层 .bar-more-menu 定位壳带 transform（子菜单会跑偏） */
+  body .bar-more-menu-inner:not(.q-context-menu):not(#ll) {
+    animation: liuli-fade-in var(--ll-dur) var(--ll-ease) backwards;
+  }
 }
 /* @ 面板、快捷表情面板：QQ 用 translateY(-100%) 把它们顶到输入框上方，
  * 动画终点不能是 transform:none（fill:both 会盖掉定位，面板掉到输入框上）。 */
@@ -85,24 +102,26 @@ body .bar-more-menu-inner:not(.q-context-menu):not(#ll) {
   from { opacity: 0; transform: translateY(calc(-100% + 6px)) scale(0.96); }
   to { opacity: 1; transform: translateY(-100%); }
 }
-body .editor-at-panel,
-body .editor-qqface-short-panel {
-  animation: liuli-pop-up-anchored var(--ll-dur) var(--ll-ease) backwards;
-  transform-origin: bottom left;
-}
-body .q-popup__main,
-body .q-dialog-main,
-body .form-modal {
-  animation: liuli-pop-in 260ms var(--ll-ease) backwards;
-  transform-origin: center;
-}
-body .q-popup__modal {
-  animation: liuli-fade-in var(--ll-dur) ease backwards;
-}
-/* 表情面板：从输入框处向上长出来 */
-body .expression-panel .sticker-panel {
-  animation: liuli-pop-in var(--ll-dur) var(--ll-ease) backwards;
-  transform-origin: bottom left;
+@media (prefers-reduced-motion: no-preference) {
+  body .editor-at-panel,
+  body .editor-qqface-short-panel {
+    animation: liuli-pop-up-anchored var(--ll-dur) var(--ll-ease) backwards;
+    transform-origin: bottom left;
+  }
+  body .q-popup__main,
+  body .q-dialog-main,
+  body .form-modal {
+    animation: liuli-pop-in 260ms var(--ll-ease) backwards;
+    transform-origin: center;
+  }
+  body .q-popup__modal {
+    animation: liuli-fade-in var(--ll-dur) ease backwards;
+  }
+  /* 表情面板：从输入框处向上长出来 */
+  body .expression-panel .sticker-panel {
+    animation: liuli-pop-in var(--ll-dur) var(--ll-ease) backwards;
+    transform-origin: bottom left;
+  }
 }
 body[data-liuli-input-layout="telegram"] .expression-panel .sticker-panel {
   transform-origin: bottom right !important;
@@ -113,62 +132,64 @@ body[data-liuli-input-layout="telegram"] .expression-panel .sticker-panel {
   from { opacity: 0; transform: translateY(6px) scale(0.85); }
   to { opacity: 1; transform: none; }
 }
-body .chat-input-area > .chat-func-bar.liuli-expanded {
-  animation: liuli-pop-in var(--ll-dur) var(--ll-ease) backwards;
-  transform-origin: bottom left;
-}
-body .chat-func-bar.liuli-expanded .icon-item {
-  animation: liuli-tool-in 260ms var(--ll-ease-spring) both;
-}
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(1) .icon-item,
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(1) { animation-delay: 0ms; }
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(2) .icon-item,
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(2) { animation-delay: 20ms; }
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(3) .icon-item,
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(3) { animation-delay: 40ms; }
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(4) .icon-item,
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(4) { animation-delay: 60ms; }
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(5) .icon-item,
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(5) { animation-delay: 80ms; }
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(6) .icon-item,
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(6) { animation-delay: 100ms; }
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(7) .icon-item,
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(7) { animation-delay: 120ms; }
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(n+8) .icon-item,
-body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(n+8) { animation-delay: 140ms; }
+@media (prefers-reduced-motion: no-preference) {
+  body .chat-input-area > .chat-func-bar.liuli-expanded {
+    animation: liuli-pop-in var(--ll-dur) var(--ll-ease) backwards;
+    transform-origin: bottom left;
+  }
+  body .chat-func-bar.liuli-expanded .icon-item {
+    animation: liuli-tool-in 260ms var(--ll-ease-spring) both;
+  }
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(1) .icon-item,
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(1) { animation-delay: 0ms; }
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(2) .icon-item,
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(2) { animation-delay: 20ms; }
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(3) .icon-item,
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(3) { animation-delay: 40ms; }
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(4) .icon-item,
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(4) { animation-delay: 60ms; }
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(5) .icon-item,
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(5) { animation-delay: 80ms; }
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(6) .icon-item,
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(6) { animation-delay: 100ms; }
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(7) .icon-item,
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(7) { animation-delay: 120ms; }
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > :nth-child(n+8) .icon-item,
+  body .chat-func-bar.liuli-expanded .chat-func-bar__left > .icon-item:nth-child(n+8) { animation-delay: 140ms; }
 
-/* ── 3. 按压回弹：图标按钮、发送键、窗口按钮、导航 ── */
-body .icon-item,
-body #liuli-emoji-btn,
-body #liuli-func-toggle,
-body .chat-input-area > .operation .send-btn-wrap,
-body .window-control-area > *,
-body .tab-item,
-body .q-button,
-body .liuli-wp-btn,
-body .liuli-seg__item {
-  transition: background-color var(--ll-dur-fast) ease, color var(--ll-dur-fast) ease,
-    transform 180ms var(--ll-ease-spring) !important;
-}
-body .icon-item:active,
-body #liuli-emoji-btn:active,
-body #liuli-func-toggle:active,
-body .window-control-area > *:active,
-body .tab-item:active,
-body .q-button:active,
-body .liuli-wp-btn:active,
-body .liuli-seg__item:active {
-  transform: scale(0.9) !important;
-  transition-duration: 80ms !important;
-}
-body:where(:not([data-liuli-input-layout="native"])) .chat-input-area > .operation .send-btn-wrap:active {
-  transform: scale(0.86) rotate(-12deg) !important;
-  transition-duration: 80ms !important;
-}
+  /* ── 3. 按压回弹：图标按钮、发送键、窗口按钮、导航 ── */
+  body .icon-item,
+  body #liuli-emoji-btn,
+  body #liuli-func-toggle,
+  body .chat-input-area > .operation .send-btn-wrap,
+  body .window-control-area > *,
+  body .tab-item,
+  body .q-button,
+  body .liuli-wp-btn,
+  body .liuli-seg__item {
+    transition: background-color var(--ll-dur-fast) ease, color var(--ll-dur-fast) ease,
+      transform 180ms var(--ll-ease-spring) !important;
+  }
+  body .icon-item:active,
+  body #liuli-emoji-btn:active,
+  body #liuli-func-toggle:active,
+  body .window-control-area > *:active,
+  body .tab-item:active,
+  body .q-button:active,
+  body .liuli-wp-btn:active,
+  body .liuli-seg__item:active {
+    transform: scale(0.9) !important;
+    transition-duration: 80ms !important;
+  }
+  body:where(:not([data-liuli-input-layout="native"])) .chat-input-area > .operation .send-btn-wrap:active {
+    transform: scale(0.86) rotate(-12deg) !important;
+    transition-duration: 80ms !important;
+  }
 
-/* ── 4. 输入卡聚焦：品牌色光晕缓缓亮起 ── */
-body:where(:not([data-liuli-input-layout="native"])) .aio .chat-input-area::before {
-  transition: box-shadow var(--ll-dur) var(--ll-ease) !important;
+  /* ── 4. 输入卡聚焦：品牌色光晕缓缓亮起 ── */
+  body:where(:not([data-liuli-input-layout="native"])) .aio .chat-input-area::before {
+    transition: box-shadow var(--ll-dur) var(--ll-ease) !important;
+  }
 }
 body:where(:not([data-liuli-input-layout="native"], [data-liuli-liquid-glass])) .aio .chat-input-area:focus-within::before {
   box-shadow: 0 0 0 1px rgba(var(--ll-brand-rgb), 0.28),
@@ -176,36 +197,39 @@ body:where(:not([data-liuli-input-layout="native"], [data-liuli-liquid-glass])) 
     var(--ll-shadow) !important;
 }
 
-/* ── 5. 列表项悬停：底色淡入，不再生硬切换 ── */
-body .recent-contact-item,
-body .group-user,
-body .q-context-menu-item,
-body .sys-status-option,
-body .contact-list .q-collapse-item__header,
-body .nav-item {
-  transition: background-color 160ms ease, color 160ms ease !important;
+@media (prefers-reduced-motion: no-preference) {
+  /* ── 5. 列表项悬停：底色淡入，不再生硬切换 ── */
+  body .recent-contact-item,
+  body .group-user,
+  body .q-context-menu-item,
+  body .sys-status-option,
+  body .contact-list .q-collapse-item__header,
+  body .nav-item {
+    transition: background-color 160ms ease, color 160ms ease !important;
+  }
+
+  /* ── 6. 侧栏导航选中：图标轻弹一下 ── */
+  body .tab-item-mask.is-active {
+    animation: liuli-tab-bounce 320ms var(--ll-ease-spring) both;
+  }
+
+  /* ── 7. 设置页琉璃面板入场 ── */
+  body .liuli-embedded > * {
+    animation: liuli-pop-in 360ms var(--ll-ease) both;
+  }
+  body .liuli-embedded > :nth-child(2) { animation-delay: 20ms; }
+  body .liuli-embedded > :nth-child(3) { animation-delay: 40ms; }
+  body .liuli-embedded > :nth-child(4) { animation-delay: 60ms; }
+  body .liuli-embedded > :nth-child(5) { animation-delay: 80ms; }
+  body .liuli-embedded > :nth-child(6) { animation-delay: 100ms; }
+  body .liuli-embedded > :nth-child(n+7) { animation-delay: 120ms; }
 }
 
-/* ── 6. 侧栏导航选中：图标轻弹一下 ── */
 @keyframes liuli-tab-bounce {
   0% { transform: scale(0.8); }
   60% { transform: scale(1.08); }
   100% { transform: scale(1); }
 }
-body .tab-item-mask.is-active {
-  animation: liuli-tab-bounce 320ms var(--ll-ease-spring) both;
-}
-
-/* ── 7. 设置页琉璃面板入场 ── */
-body .liuli-embedded > * {
-  animation: liuli-pop-in 360ms var(--ll-ease) both;
-}
-body .liuli-embedded > :nth-child(2) { animation-delay: 20ms; }
-body .liuli-embedded > :nth-child(3) { animation-delay: 40ms; }
-body .liuli-embedded > :nth-child(4) { animation-delay: 60ms; }
-body .liuli-embedded > :nth-child(5) { animation-delay: 80ms; }
-body .liuli-embedded > :nth-child(6) { animation-delay: 100ms; }
-body .liuli-embedded > :nth-child(n+7) { animation-delay: 120ms; }
 
 /* ── 8. 独立窗口（群公告/状态/资料卡）内容入场 ──
  * ⚠️ 语音/视频通话窗口（#/av）必须排除（#49，2026-11-08 实测）：
@@ -216,18 +240,46 @@ body .liuli-embedded > :nth-child(n+7) { animation-delay: 120ms; }
  * #/av（scope=aux），本规则正好在通话画面首帧挂上动画，所以每次必现。
  * 这里改成 backwards（本文件第 18 行起就规定一律 backwards，不用 both），
  * 并把 #/av 明确排除，通话窗口连入场动画都不要。 */
-body:not([data-liuli-scope="main"]):not([data-liuli-scope="boot"]):not([data-hash^="#/av"]) #app > *:not(.app-border) {
-  animation: liuli-fade-in 240ms ease backwards;
+@media (prefers-reduced-motion: no-preference) {
+  body:not([data-liuli-scope="main"]):not([data-liuli-scope="boot"]):not([data-hash^="#/av"]) #app > *:not(.app-border) {
+    animation: liuli-fade-in 240ms ease backwards;
+  }
 }
 /* 双保险：hash 同步（400ms 轮询）晚于首次匹配时，宁可没有入场动画也不冒这个险 */
 body[data-hash^="#/av"] #app > *:not(.app-border) {
   animation: none !important;
 }
 
+/* 减弱动态效果仅收窄至琉璃自身变量与控件，避免全局 0.01ms 激活无关节点的布局属性过渡 */
 @media (prefers-reduced-motion: reduce) {
-  body *, body *::before, body *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-    transition-duration: 0.01ms !important;
+  body {
+    --ll-dur-fast: 0s;
+    --ll-dur: 0s;
   }
+  body .liuli-embedded,
+  body .liuli-embedded *,
+  body #liuli-input-overlay,
+  body #liuli-input-overlay *,
+  body #liuli-tg-pill,
+  body #liuli-tg-pill *,
+  body #liuli-tg-send-btn,
+  body #liuli-emoji-btn,
+  body #liuli-func-toggle {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 主窗口侧栏与切会话动效统一 */
+body[data-liuli-scope="main"] [data-liuli-pane-retained] {
+  visibility: hidden !important;
+}
+body[data-liuli-scope="main"] .aio[data-liuli-side-motion] {
+  clip-path: none !important;
+}
+body[data-liuli-scope="main"] .aio[data-liuli-side-motion="enter"][data-liuli-side-wait] .group-box__container {
+  visibility: hidden !important;
+}
+body[data-liuli-scope="main"]:not([data-liuli-input-layout="native"]) .aio .chat-input-area[data-liuli-input-motion]:not(#ll)::before {
+  transform-origin: left center !important;
 }

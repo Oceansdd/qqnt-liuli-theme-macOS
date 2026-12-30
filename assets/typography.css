@@ -51,13 +51,13 @@
  * 视觉上"指向"而不是"切断"对话流。
  * ════════════════════════════════════════════════════════════ */
 
-/* 容器：横向 flex，两侧线 + 中间 pill */
-[class*="new-msg"],
-[class*="newMsg"],
-[class*="newmsg"],
+/* 容器：横向 flex，两侧线 + 中间 pill，限定聊天区以免误伤设置页消息通知，并排除已有实测结构的 .new-msg-indicator */
+.chat-msg-area [class*="new-msg"]:not(.new-msg-indicator, .new-msg-indicator *),
+.chat-msg-area [class*="newMsg"],
+.chat-msg-area [class*="newmsg"],
 .chat-msg-area__tip,
-[class*="msg-divider"],
-[class*="unread-divider"] {
+.chat-msg-area [class*="msg-divider"],
+.chat-msg-area [class*="unread-divider"] {
   display: flex !important;
   align-items: center !important;
   gap: 10px !important;
@@ -74,12 +74,12 @@
 }
 
 /* 两侧细线 */
-[class*="new-msg"]::before,
-[class*="new-msg"]::after,
-[class*="msg-divider"]::before,
-[class*="msg-divider"]::after,
-[class*="unread-divider"]::before,
-[class*="unread-divider"]::after {
+.chat-msg-area [class*="new-msg"]:not(.new-msg-indicator, .new-msg-indicator *)::before,
+.chat-msg-area [class*="new-msg"]:not(.new-msg-indicator, .new-msg-indicator *)::after,
+.chat-msg-area [class*="msg-divider"]::before,
+.chat-msg-area [class*="msg-divider"]::after,
+.chat-msg-area [class*="unread-divider"]::before,
+.chat-msg-area [class*="unread-divider"]::after {
   content: "" !important;
   flex: 1 1 auto !important;
   height: 1px !important;
@@ -91,10 +91,10 @@
     transparent 100%) !important;
 }
 
-/* 中间胶囊：把文字本身做成 pill（若结构里文字是独立元素） */
-[class*="new-msg"] > *,
-[class*="msg-divider"] > *,
-[class*="unread-divider"] > * {
+/* 中间胶囊：仅作用于非空实际文字节点 */
+.chat-msg-area [class*="new-msg"]:not(.new-msg-indicator, .new-msg-indicator *) > :not(:empty),
+.chat-msg-area [class*="msg-divider"] > :not(:empty),
+.chat-msg-area [class*="unread-divider"] > :not(:empty) {
   flex: 0 0 auto !important;
   padding: 3px 12px !important;
   border-radius: 999px !important;

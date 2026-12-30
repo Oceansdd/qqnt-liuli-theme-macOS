@@ -3,7 +3,7 @@ body[data-liuli-liquid-glass] {
   --ll-glow-strength: 0 !important;
 }
 
-body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] {
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] {
   --ll-liquid-edge: rgb(255 255 255 / calc(0.12 + 0.66 * var(--ll-gloss-strength, 0.15)));
   --ll-liquid-control-opacity: 0.30;
   --ll-liquid-control-bg:
@@ -25,7 +25,7 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/m
     0 4px 14px var(--ll-liquid-depth);
 }
 
-body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass][data-liuli-dark="1"] {
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass][data-liuli-dark="1"] {
   --ll-liquid-edge: rgb(255 255 255 / calc(0.12 + 0.48 * var(--ll-gloss-strength, 0.15)));
   --ll-liquid-control-opacity: 0.42;
   --ll-liquid-sheen: linear-gradient(155deg, rgb(255 255 255 / calc(0.22 * var(--ll-gloss-strength, 0.15))), transparent 60%);
@@ -33,7 +33,7 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/m
   --ll-liquid-depth-opacity: 0.57;
 }
 
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(.container-sidebar, .recent-contact) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(.container-sidebar, .recent-contact) {
   --ll-liquid-panel-bg: var(--ll-liquid-sheen), rgba(var(--ll-acrylic), var(--ll-material-opacity));
   background: var(--ll-liquid-panel-bg) !important;
   box-shadow:
@@ -42,7 +42,7 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
     0 3px 12px var(--ll-liquid-depth) !important;
 }
 
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-tb="native"]) .window-title-bar .window-control-area {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-tb="native"]) .window-title-bar .window-control-area {
   background: var(--ll-liquid-control-bg) !important;
   backdrop-filter: var(--ll-liquid-control-blur) !important;
   -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
@@ -50,10 +50,10 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
 }
 
 /* 统一接管菜单、展开工具宫格、表情面板与群机器人指令面板的 Liquid Glass 表面，去除经典噪点 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .q-context-menu:not(.is-pure):not(#ll)::before,
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .chat-input-area > .chat-func-bar.liuli-expanded:not(#ll)::before,
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .expression-panel > .expression-panel-inner:not(#ll),
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .bot-panel-wrapper:not(#ll) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .q-context-menu:not(.is-pure):not(#ll)::before,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .chat-input-area > .chat-func-bar.liuli-expanded:not(#ll)::before,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .expression-panel > .expression-panel-inner:not(#ll),
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .bot-panel-wrapper:not(#ll) {
   background: var(--ll-liquid-control-bg) !important;
   backdrop-filter: var(--ll-liquid-control-blur) !important;
   -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
@@ -61,42 +61,42 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
 }
 
 /* 顶部操作组绘制整体胶囊，保留原有菜单定位上下文。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .aio > .chat-header .panel-header__action {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .aio > .chat-header .panel-header__action {
   background: var(--ll-liquid-control-bg) !important;
   border-radius: 999px !important;
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
 
 /* 小按钮沿用原来的点击面积，输入按钮位于独立覆盖层。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn,
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] #liuli-emoji-btn,
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] #liuli-func-toggle,
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] #liuli-bar-pins .liuli-bar-btn {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] #liuli-emoji-btn,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] #liuli-func-toggle,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] #liuli-bar-pins .liuli-bar-btn {
   background: var(--ll-liquid-control-bg) !important;
   border-radius: 999px !important;
   box-shadow: var(--ll-liquid-control-shadow) !important;
   color: var(--ll-on-glass) !important;
 }
 
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(#liuli-emoji-btn, #liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn):is(:hover, [data-open="1"]),
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn:hover {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(#liuli-emoji-btn, #liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn):is(:hover, [data-open="1"]),
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn:hover {
   background: var(--ll-liquid-sheen), rgba(var(--ll-brand-rgb), 0.28) !important;
   color: var(--ll-on-glass) !important;
 }
 
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(#liuli-emoji-btn, #liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn, .contact-top-bar .contact-adder-btn):focus-visible {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(#liuli-emoji-btn, #liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn, .contact-top-bar .contact-adder-btn):focus-visible {
   outline: 2px solid var(--ll-brand) !important;
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(#liuli-emoji-btn, #liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn, .contact-top-bar .contact-adder-btn) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(#liuli-emoji-btn, #liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn, .contact-top-bar .contact-adder-btn) {
     transition: none !important;
   }
 }
 
 /* 更多菜单的内容层已有独立材质，外层继续承担定位。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .bar-more-menu-inner:not(.q-context-menu):not(#ll) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .bar-more-menu-inner:not(.q-context-menu):not(#ll) {
   background: var(--ll-liquid-control-bg) !important;
   backdrop-filter: var(--ll-liquid-control-blur) !important;
   -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
@@ -104,29 +104,29 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-tb="native"]) .window-title-bar .window-control-area {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-tb="native"]) .window-title-bar .window-control-area {
     transition: none !important;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] {
     --ll-liquid-control-bg: rgb(var(--ll-acrylic));
     --ll-liquid-control-blur: none;
   }
 
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(.container-sidebar, .recent-contact) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(.container-sidebar, .recent-contact) {
     --ll-liquid-panel-bg: var(--ll-liquid-sheen), rgb(var(--ll-acrylic));
     --ll-liquid-panel-blur: none;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
 
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-tb="native"]) .window-title-bar .window-control-area,
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .q-context-menu:not(.is-pure):not(#ll)::before,
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .chat-input-area > .chat-func-bar.liuli-expanded:not(#ll)::before,
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .expression-panel > .expression-panel-inner:not(#ll),
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .bot-panel-wrapper:not(#ll) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-tb="native"]) .window-title-bar .window-control-area,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .q-context-menu:not(.is-pure):not(#ll)::before,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .chat-input-area > .chat-func-bar.liuli-expanded:not(#ll)::before,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .expression-panel > .expression-panel-inner:not(#ll),
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .bot-panel-wrapper:not(#ll) {
     background: var(--ll-liquid-sheen), rgb(var(--ll-acrylic)) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -134,14 +134,14 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(#liuli-emoji-btn, #liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn):is(:hover, [data-open="1"]),
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn:hover {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(#liuli-emoji-btn, #liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn):is(:hover, [data-open="1"]),
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn:hover {
     background: rgb(var(--ll-acrylic)) !important;
   }
 }
 
 /* 亮色控件使用更实的底色与深色边缘，浅色壁纸上仍可辨识。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass][data-liuli-dark="0"] {
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass][data-liuli-dark="0"] {
   --ll-liquid-control-opacity: 0.68;
   --ll-liquid-edge: rgba(var(--ll-on-glass-rgb), calc(0.12 + 0.22 * var(--ll-gloss-strength, 0.15)));
   --ll-liquid-control-shadow: inset 0 1px 1px rgb(255 255 255 / calc(0.25 + 0.65 * var(--ll-gloss-strength, 0.15))),
@@ -149,14 +149,14 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/m
 }
 
 /* 固定导航的布局规则具有 ID 级优先级，在同等优先级上替换材质阴影。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .global-container .container-content > .container-sidebar:not(#ll):not(#ll),
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .global-container .container-content > .container-sidebar:not(#ll):not(#ll):is(:hover, :has(:focus-visible)) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .global-container .container-content > .container-sidebar:not(#ll):not(#ll),
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .global-container .container-content > .container-sidebar:not(#ll):not(#ll):is(:hover, :has(:focus-visible)) {
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
 
 /* 怀旧模式的标题和图标跟随琉璃文字色。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar,
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .nostalgic-header-main {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .nostalgic-header-main {
   --header-oldTheme-text-color: var(--ll-on-glass);
 }
 
@@ -165,7 +165,7 @@ body:is([data-liuli-scope="main"], [data-hash="#/chat"])[data-liuli-liquid-glass
   --ll-liquid-control-opacity: 0.28;
 }
 
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn .q-icon {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-top-bar .contact-adder-btn .q-icon {
   color: var(--ll-on-glass) !important;
 }
 
@@ -175,29 +175,29 @@ body:is([data-liuli-scope="main"], [data-hash="#/chat"])[data-liuli-liquid-glass
 }
 
 /* 联系人与会话列表共享承载卡片材质。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-layout .contact-layout__left-area > .contact:not(#ll) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-layout .contact-layout__left-area > .contact:not(#ll) {
   background: var(--ll-liquid-sheen), rgba(var(--ll-acrylic), var(--ll-material-opacity)) !important;
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
 
 /* 导航项只绘制状态表面，不叠加背景模糊。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .sidebar__nav > .nav-item:is(:hover, :focus-visible) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .sidebar__nav > .nav-item:is(:hover, :focus-visible) {
   background: rgba(var(--ll-on-glass-rgb), 0.10) !important;
   border-radius: 14px !important;
   box-shadow: inset 0 1px 0 var(--ll-liquid-edge) !important;
 }
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .sidebar__nav > .nav-item:is([aria-selected="true"], :has(.tab-item-mask.is-active)) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .sidebar__nav > .nav-item:is([aria-selected="true"], :has(.tab-item-mask.is-active)) {
   background: rgba(var(--ll-brand-rgb), 0.20) !important;
   border-radius: 14px !important;
   box-shadow: inset 0 1px 0 var(--ll-liquid-edge) !important;
 }
 
-body:where(:not([data-liuli-input-layout="native"])):is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .chat-input-area > .operation .send-btn-wrap {
+body:where(:not([data-liuli-input-layout="native"])):is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .chat-input-area > .operation .send-btn-wrap {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 1px rgb(0 0 0 / 0.18), 0 2px 6px var(--ll-liquid-depth) !important;
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-layout .contact-layout__left-area > .contact:not(#ll) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-layout .contact-layout__left-area > .contact:not(#ll) {
     background: rgb(var(--ll-acrylic)) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -205,10 +205,10 @@ body:where(:not([data-liuli-input-layout="native"])):is([data-liuli-scope="main"
 }
 
 /* 联系人页的分段切换沿用 QQ 的 tab 状态。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-layout .contact :is(.tab-item, [role="tab"]) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-layout .contact :is(.tab-item, [role="tab"]) {
   border-radius: 999px !important;
 }
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-layout .contact :is(.tab-item:has(.tab-item-mask.is-active), [role="tab"][aria-selected="true"]) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .contact-layout .contact :is(.tab-item:has(.tab-item-mask.is-active), [role="tab"][aria-selected="true"]) {
   background: var(--ll-liquid-control-bg) !important;
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
@@ -220,7 +220,7 @@ body:is([data-liuli-scope="main"], [data-hash="#/chat"])[data-liuli-liquid-glass
 }
 
 /* 输入覆盖层的圆钮沿用可用的采样层，补充明确的球面边缘。 */
-body[data-liuli-liquid-glass]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay :is(#liuli-func-toggle, .liuli-bar-btn) {
+body[data-liuli-liquid-glass]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay :is(#liuli-func-toggle, .liuli-bar-btn) {
   background: var(--ll-liquid-control-bg) !important;
   box-shadow: var(--ll-liquid-control-shadow) !important;
   backdrop-filter: var(--ll-liquid-control-blur) !important;
@@ -236,13 +236,13 @@ body:is([data-liuli-scope="main"], [data-hash="#/chat"])[data-liuli-liquid-glass
 }
 
 /* 右侧公告与成员共用外层卡片，背景由渲染器内联变量消费。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(.group-box, .right-sidebar) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(.group-box, .right-sidebar) {
   --ll-liquid-detail-bg: var(--ll-liquid-sheen), rgba(var(--ll-acrylic), max(0.35, var(--ll-material-opacity)));
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
 
 /* 下拉内容与子菜单使用既有浮层变量，定位外壳保持原有结构 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] {
   --ll-menu-bg: var(--ll-liquid-control-bg);
   --ll-float-blur: var(--ll-liquid-control-blur);
   --ll-float-shadow: var(--ll-liquid-control-shadow);
@@ -252,7 +252,7 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(.group-box, .right-sidebar) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] :is(.group-box, .right-sidebar) {
     --ll-liquid-detail-bg: rgb(var(--ll-acrylic));
     --ll-liquid-detail-blur: none;
   }
@@ -265,7 +265,7 @@ body:is([data-liuli-scope="main"], [data-hash="#/chat"])[data-liuli-liquid-glass
 }
 
 /* 群资料抽屉只替换已有伪元素材质。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass] .aio .side-panel:not(#ll)::before {
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .aio .side-panel:not(#ll)::before {
   background: var(--ll-liquid-control-bg) !important;
   backdrop-filter: var(--ll-liquid-control-blur) !important;
   -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
@@ -406,7 +406,7 @@ body:is([data-liuli-scope="main"], [data-hash="#/chat"])[data-liuli-liquid-glass
 }
 
 /* 非激活窗口使用较平的玻璃底与细边。 */
-body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-window-focused]) {
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-window-focused]) {
   --ll-liquid-edge: rgba(var(--ll-on-glass-rgb), calc(0.08 + 0.18 * var(--ll-gloss-strength, 0.15)));
   --ll-liquid-depth-scale: 0.45;
   --ll-liquid-sheen: linear-gradient(155deg, rgb(255 255 255 / calc(0.10 * var(--ll-gloss-strength, 0.15))), transparent 60%);
@@ -415,7 +415,7 @@ body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/m
   --ll-liquid-card-shadow: var(--ll-liquid-control-shadow);
 }
 @media (prefers-reduced-transparency: reduce) {
-  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-window-focused]) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass]:not([data-liuli-window-focused]) {
     --ll-liquid-control-bg: rgb(var(--ll-acrylic));
     --ll-liquid-control-blur: none;
   }
@@ -454,51 +454,51 @@ body[data-liuli-liquid-glass]:is([data-liuli-input-layout="tg"], [data-liuli-inp
     0 4px 14px var(--ll-liquid-depth) !important;
 }
 /* TG 桌面外侧圆钮沿用 Liquid Glass 通用球面材质，仅补充悬停/展开与框内表情透明规则。 */
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay :is(#liuli-func-toggle, .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji)):is(:hover, [data-open="1"]) {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay :is(#liuli-func-toggle, .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji)):is(:hover, [data-open="1"]) {
   background: var(--ll-liquid-sheen), rgba(var(--ll-brand-rgb), 0.28) !important;
   box-shadow: var(--ll-liquid-control-shadow) !important;
   color: var(--ll-on-glass) !important;
 }
 /* TG 左侧多工具药丸组在 Liquid Glass 下共用球面玻璃底，内部按钮去重框避免玻璃叠玻璃 */
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group]::before {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group]::before {
   background: var(--ll-liquid-control-bg) !important;
   backdrop-filter: var(--ll-liquid-control-blur) !important;
   -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
   box-shadow: var(--ll-liquid-control-shadow) !important;
 }
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji)) {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji)) {
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--ll-on-glass) !important;
 }
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji)):hover {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji)):hover {
   background: rgba(var(--ll-on-glass-rgb), 0.14) !important;
   box-shadow: none !important;
   color: var(--ll-on-glass) !important;
 }
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji))[data-open="1"] {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] :is(#liuli-func-toggle, #liuli-bar-pins .liuli-bar-btn:not(.liuli-bar-btn--right):not(.liuli-bar-btn--inside-emoji))[data-open="1"] {
   background: rgba(var(--ll-brand-rgb), 0.24) !important;
   box-shadow: none !important;
   color: var(--ll-brand) !important;
 }
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji {
   background: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: var(--ll-on-glass-2) !important;
 }
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji:is(:hover, [data-open="1"]) {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji:is(:hover, [data-open="1"]) {
   background: rgba(var(--ll-on-glass-rgb), 0.10) !important;
   color: var(--ll-on-glass) !important;
 }
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji[data-open="1"] {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay #liuli-bar-pins .liuli-bar-btn.liuli-bar-btn--inside-emoji[data-open="1"] {
   color: var(--ll-brand) !important;
 }
 /* TG 动态发送按钮在 Liquid Glass 下保持品牌色实底并叠加高光边缘 */
-body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn {
+body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn {
   background: var(--ll-liquid-sheen), var(--ll-brand) !important;
   color: var(--ll-on-brand) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 3px 12px rgba(var(--ll-brand-rgb), 0.38) !important;
@@ -509,16 +509,150 @@ body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
-  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group]::before {
+  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group]::before {
     background: rgb(var(--ll-acrylic)) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
-  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay:not([data-liuli-tg-group]) :is(#liuli-func-toggle, .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji)):is(:hover, [data-open="1"]),
-  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] .liuli-bar-btn--right:is(:hover, [data-open="1"]) {
+  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay:not([data-liuli-tg-group]) :is(#liuli-func-toggle, .liuli-bar-btn:not(.liuli-bar-btn--inside-emoji)):is(:hover, [data-open="1"]),
+  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-group] .liuli-bar-btn--right:is(:hover, [data-open="1"]) {
     background: rgb(var(--ll-acrylic)) !important;
   }
-  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"]:has(.chat-msg-area):not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn {
+  body[data-liuli-liquid-glass][data-liuli-input-layout="telegram"]:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"])) #liuli-input-overlay[data-liuli-tg-send] #liuli-tg-send-btn {
     background: var(--ll-brand) !important;
+  }
+}
+
+/* 滚动时间胶囊 Liquid Glass 材质：伪层绘制模糊避免 opacity 淡入变成 backdrop root，并关闭实心翻页半片 */
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time {
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  visibility: hidden;
+  transition: transform 160ms ease, visibility 0s linear 160ms;
+}
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time.is-active {
+  visibility: visible;
+  transition: transform 160ms ease, visibility 0s;
+}
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ll-liquid-control-bg);
+  backdrop-filter: var(--ll-liquid-control-blur);
+  -webkit-backdrop-filter: var(--ll-liquid-control-blur);
+  box-shadow: var(--ll-liquid-control-shadow);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time > .liuli-time-value {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time.is-active::before,
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time.is-active > .liuli-time-value {
+  opacity: 1;
+}
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time .liuli-time-char.is-flipping > .liuli-time-char-value {
+  visibility: visible !important;
+}
+body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time .liuli-time-flip {
+  display: none !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time::before {
+    background: var(--ll-liquid-sheen), rgb(var(--ll-acrylic)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time::before,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="aux"][data-liuli-has-chat]:not([data-hash^="#/av"]))[data-liuli-liquid-glass] .liuli-scroll-time > .liuli-time-value {
+    transition: none;
+  }
+}
+
+/* 统一适用窗口（主窗、设置、独立聊天及聊天记录/合并转发/看图/文件等辅助窗，排除启动池、通话与屏幕共享）的浮层与菜单 Liquid Glass 材质 */
+body[data-liuli-scope="aux"]:not([data-liuli-has-chat], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] :is(.q-context-menu, .q-context-sub-menu__container, .q-menu, .bar-more-menu-inner:not(.q-context-menu), .q-pulldown-menu .q-pulldown-menu-wrapper, .pulldown-menu, .download-box, .attribute-panel, .q-popup__main, .q-dialog-main, .q-dialog, .form-modal, .q-tooltips__content, .q-tooltips-v2, .q-notification, .q-color-picker, .mini-buddy, .mini-group, .buddy-profile, .group-profile-card, .group-member-card, .finger-memo-dialog) {
+  --ll-liquid-edge: rgb(255 255 255 / calc(0.12 + 0.66 * var(--ll-gloss-strength, 0.15)));
+  --ll-liquid-control-opacity: 0.30;
+  --ll-liquid-control-bg:
+    linear-gradient(145deg, rgb(255 255 255 / calc(0.45 * var(--ll-gloss-strength, 0.15))), transparent 38%,
+      rgb(255 255 255 / calc(0.08 * var(--ll-gloss-strength, 0.15))) 76%,
+      rgb(255 255 255 / calc(0.26 * var(--ll-gloss-strength, 0.15)))),
+    rgba(var(--ll-acrylic), var(--ll-liquid-control-opacity));
+  --ll-liquid-control-blur: blur(10px) saturate(1.35);
+  --ll-liquid-control-shadow: inset 0 1px 1px var(--ll-liquid-edge), inset 1px 0 1px rgb(255 255 255 / 0.18), inset 0 -1px 1px rgb(0 0 0 / 0.16), 0 4px 14px var(--ll-liquid-depth);
+  --ll-liquid-sheen: linear-gradient(155deg, rgb(255 255 255 / calc(0.32 * var(--ll-gloss-strength, 0.15))), transparent 60%);
+  --ll-liquid-depth-rgb: 26 36 54;
+  --ll-liquid-depth-opacity: 0.27;
+  --ll-liquid-depth: rgb(var(--ll-liquid-depth-rgb) /
+    calc(var(--ll-liquid-depth-opacity) * var(--ll-shadow-strength, 0.6) * var(--ll-liquid-depth-scale, 1)));
+}
+
+body[data-liuli-scope="aux"]:not([data-liuli-has-chat], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass][data-liuli-dark="1"] :is(.q-context-menu, .q-context-sub-menu__container, .q-menu, .bar-more-menu-inner:not(.q-context-menu), .q-pulldown-menu .q-pulldown-menu-wrapper, .pulldown-menu, .download-box, .attribute-panel, .q-popup__main, .q-dialog-main, .q-dialog, .form-modal, .q-tooltips__content, .q-tooltips-v2, .q-notification, .q-color-picker, .mini-buddy, .mini-group, .buddy-profile, .group-profile-card, .group-member-card, .finger-memo-dialog) {
+  --ll-liquid-edge: rgb(255 255 255 / calc(0.12 + 0.48 * var(--ll-gloss-strength, 0.15)));
+  --ll-liquid-control-opacity: 0.42;
+  --ll-liquid-sheen: linear-gradient(155deg, rgb(255 255 255 / calc(0.22 * var(--ll-gloss-strength, 0.15))), transparent 60%);
+  --ll-liquid-depth-rgb: 0 0 0;
+  --ll-liquid-depth-opacity: 0.57;
+}
+
+body[data-liuli-scope="aux"]:not([data-liuli-has-chat], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass][data-liuli-dark="0"] :is(.q-context-menu, .q-context-sub-menu__container, .q-menu, .bar-more-menu-inner:not(.q-context-menu), .q-pulldown-menu .q-pulldown-menu-wrapper, .pulldown-menu, .download-box, .attribute-panel, .q-popup__main, .q-dialog-main, .q-dialog, .form-modal, .q-tooltips__content, .q-tooltips-v2, .q-notification, .q-color-picker, .mini-buddy, .mini-group, .buddy-profile, .group-profile-card, .group-member-card, .finger-memo-dialog) {
+  --ll-liquid-control-opacity: 0.68;
+  --ll-liquid-edge: rgba(var(--ll-on-glass-rgb), calc(0.12 + 0.22 * var(--ll-gloss-strength, 0.15)));
+  --ll-liquid-control-shadow: inset 0 1px 1px rgb(255 255 255 / calc(0.25 + 0.65 * var(--ll-gloss-strength, 0.15))),
+    inset 0 0 0 1px var(--ll-liquid-edge), 0 3px 10px var(--ll-liquid-depth);
+}
+
+body[data-liuli-scope="aux"]:not([data-liuli-has-chat], [data-hash="#/main-profile"], [data-hash="#/image-viewer"], [data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass]:not([data-liuli-window-focused]) :is(.q-context-menu, .q-context-sub-menu__container, .q-menu, .bar-more-menu-inner:not(.q-context-menu), .q-pulldown-menu .q-pulldown-menu-wrapper, .pulldown-menu, .download-box, .attribute-panel, .q-popup__main, .q-dialog-main, .q-dialog, .form-modal, .q-tooltips__content, .q-tooltips-v2, .q-notification, .q-color-picker, .mini-buddy, .mini-group, .buddy-profile, .group-profile-card, .group-member-card, .finger-memo-dialog) {
+  --ll-liquid-edge: rgba(var(--ll-on-glass-rgb), calc(0.08 + 0.18 * var(--ll-gloss-strength, 0.15)));
+  --ll-liquid-depth-scale: 0.45;
+  --ll-liquid-sheen: linear-gradient(155deg, rgb(255 255 255 / calc(0.10 * var(--ll-gloss-strength, 0.15))), transparent 60%);
+  --ll-liquid-control-bg: var(--ll-liquid-sheen), rgba(var(--ll-acrylic), var(--ll-liquid-control-opacity));
+  --ll-liquid-control-shadow: inset 0 0 0 1px var(--ll-liquid-edge), 0 2px 8px var(--ll-liquid-depth);
+}
+
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] :is(.q-context-menu, .q-context-sub-menu__container, .q-menu, .bar-more-menu-inner:not(.q-context-menu), .q-pulldown-menu .q-pulldown-menu-wrapper, .pulldown-menu, .download-box, .attribute-panel, .q-popup__main, .q-dialog-main, .q-dialog, .form-modal, .q-tooltips__content, .q-tooltips-v2, .q-notification, .q-color-picker, .mini-buddy, .mini-group, .buddy-profile, .group-profile-card, .group-member-card, .finger-memo-dialog) {
+  --ll-menu-bg: var(--ll-liquid-control-bg);
+  --ll-float-blur: var(--ll-liquid-control-blur);
+  --ll-float-shadow: var(--ll-liquid-control-shadow);
+}
+
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .q-context-menu:not(.is-pure):not(#ll)::before,
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .q-context-menu.is-pure:has(> .q-context-menu-item):not(#ll)::before,
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .bar-more-menu-inner:not(.q-context-menu):not(#ll),
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .download-box:not(#ll),
+body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .attribute-panel:not(.q-popup__main *, .q-dialog *, .q-dialog-main *):not(#ll) {
+  background: var(--ll-liquid-control-bg) !important;
+  backdrop-filter: var(--ll-liquid-control-blur) !important;
+  -webkit-backdrop-filter: var(--ll-liquid-control-blur) !important;
+  box-shadow: var(--ll-liquid-control-shadow) !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass]:is([data-liuli-dark="0"], [data-liuli-dark="1"]) :is(.q-context-menu, .q-context-sub-menu__container, .q-menu, .bar-more-menu-inner:not(.q-context-menu), .q-pulldown-menu .q-pulldown-menu-wrapper, .pulldown-menu, .download-box, .attribute-panel, .q-popup__main, .q-dialog-main, .q-dialog, .form-modal, .q-tooltips__content, .q-tooltips-v2, .q-notification, .q-color-picker, .mini-buddy, .mini-group, .buddy-profile, .group-profile-card, .group-member-card, .finger-memo-dialog),
+  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] :is(.q-context-menu, .q-context-sub-menu__container, .q-menu, .bar-more-menu-inner:not(.q-context-menu), .q-pulldown-menu .q-pulldown-menu-wrapper, .pulldown-menu, .download-box, .attribute-panel, .q-popup__main, .q-dialog-main, .q-dialog, .form-modal, .q-tooltips__content, .q-tooltips-v2, .q-notification, .q-color-picker, .mini-buddy, .mini-group, .buddy-profile, .group-profile-card, .group-member-card, .finger-memo-dialog) {
+    --ll-liquid-control-bg: rgb(var(--ll-acrylic));
+    --ll-liquid-control-blur: none;
+  }
+
+  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .q-context-menu:not(.is-pure):not(#ll)::before,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .q-context-menu.is-pure:has(> .q-context-menu-item):not(#ll)::before,
+  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .bar-more-menu-inner:not(.q-context-menu):not(#ll),
+  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .download-box:not(#ll),
+  body:is([data-liuli-scope="main"], [data-liuli-scope="setting"], [data-liuli-scope="aux"]):not([data-hash^="#/av"], [data-hash^="#/screen"])[data-liuli-liquid-glass] .attribute-panel:not(.q-popup__main *, .q-dialog *, .q-dialog-main *):not(#ll) {
+    background: var(--ll-liquid-sheen), rgb(var(--ll-acrylic)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 }

@@ -8,7 +8,7 @@
 
 const KEY = "liuli-layout";
 const SEEN_KEY = "liuli-layout-seen";
-const DEFAULTS = { menuCompact: false, menuOrder: [], barOrder: [], barPinned: 1, barRight: "", navHidden: [], titlebar: "float", navPin: false };
+const DEFAULTS = { menuCompact: false, menuOrder: [], barOrder: [], barPinned: 1, barRight: "", navHidden: [], titlebar: "native", navPin: false };
 
 const ICON_UP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>';
 const ICON_DOWN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>';
@@ -24,6 +24,7 @@ let layoutEditVersion = 0;
 let seenEditVersion = 0;
 let layoutHydration = null;
 let layoutHydrated = false;
+const layoutPending = new Set();
 
 function readStorageObject(key) {
     try {
@@ -39,7 +40,7 @@ function persistLayout(kind, value) {
         console.warn("[liuli-layout] layoutSave unavailable, only localStorage was updated");
         return Promise.resolve(false);
     }
-    return Promise.resolve().then(() => api.layoutSave(kind, value)).then(result => {
+    const task = Promise.resolve().then(() => api.layoutSave(kind, value)).then(result => {
         if (!result || result.ok !== true) {
             console.warn("[liuli-layout] save " + kind + " failed:", result && result.error);
             return false;
@@ -49,6 +50,18 @@ function persistLayout(kind, value) {
         console.warn("[liuli-layout] save " + kind + " failed:", e);
         return false;
     });
+    layoutPending.add(task);
+    task.finally(() => layoutPending.delete(task));
+    return task;
+}
+export async function flushLayoutPending() {
+    await Promise.allSettled(Array.from(layoutPending));
+}
+export function resetLayoutCache() {
+    layoutEditVersion++;
+    seenEditVersion++;
+    layoutCache = null;
+    seenCache = null;
 }
 function restoreStorage(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); }
@@ -103,7 +116,7 @@ export function loadLayout() {
     const raw = readStorageObject(KEY) || layoutCache || {};
     const cfg = Object.assign({}, DEFAULTS, raw);
     const navHidden = Array.isArray(cfg.navHidden) ? cfg.navHidden : [];
-    cfg.navHidden = [...new Set(navHidden.map(stableNavKey))];
+    cfg.navHidden = [...new Set(navHidden.map(stableNavKey).filter(Boolean))];
     return cfg;
 }
 function saveLayout(cfg) {
@@ -118,7 +131,7 @@ function loadSeen() {
     const seen = Object.assign({ menu: [], bar: [], nav: [] }, raw);
     seen.menu = Array.isArray(seen.menu) ? seen.menu : [];
     seen.bar = Array.isArray(seen.bar) ? seen.bar : [];
-    seen.nav = [...new Set((Array.isArray(seen.nav) ? seen.nav : []).map(stableNavKey))];
+    seen.nav = [...new Set((Array.isArray(seen.nav) ? seen.nav : []).map(stableNavKey).filter(Boolean))];
     return seen;
 }
 function remember(kind, labels) {
@@ -138,6 +151,19 @@ function remember(kind, labels) {
         restoreStorage(SEEN_KEY, seen);
         void persistLayout("seen", seen);
     }
+}
+
+function syncNavSeen(labels) {
+    if (document.body.dataset.liuliScope !== "main") return;
+    const next = [...new Set(labels.map(stableNavKey).filter(Boolean))];
+    if (!next.length) return;
+    const seen = loadSeen();
+    if (seen.nav.length === next.length && seen.nav.every((v, i) => v === next[i])) return;
+    seen.nav = next;
+    seenEditVersion++;
+    seenCache = seen;
+    restoreStorage(SEEN_KEY, seen);
+    void persistLayout("seen", seen);
 }
 
 /* 把用户排序和见过的名单合成最终顺序：用户排过的在前（按用户的顺序），没排过的按原生顺序接在后面 */
@@ -321,8 +347,11 @@ export function nativeBarItem(label) {
 
 /* ════════════════ 3. 左侧边栏 ════════════════ */
 function stableNavKey(key) {
-    return key.replace(/^(上:消息)\s*\d+\+?\s*条未读$/, "$1")
-        .replace(/^(上:联系人)\s*\d+\+?\s*个通知$/, "$1");
+    if (typeof key !== "string") return "";
+    return key
+        .replace(/^([上下]:.+?)\s*\d+\+?\s*(?:条未读|个未读|条新消息|个通知|条通知|条消息)$/, "$1")
+        .replace(/^([上下]:.+?)\s*(?:有新动态|有更新|新消息)$/, "$1")
+        .trim();
 }
 
 function labelOf(n) {
@@ -340,7 +369,7 @@ function navEntries() {
     });
     document.querySelectorAll(".sidebar__menu .func-menu__item").forEach(n => {
         const lab = norm(labelOf(n));
-        if (lab) out.push({ el: n, key: "下:" + lab });
+        if (lab) out.push({ el: n, key: stableNavKey("下:" + lab) });
     });
     return out;
 }
@@ -354,7 +383,7 @@ export function navName(key) {
 export function applyNav() {
     const list = navEntries();
     if (!list.length) return;
-    remember("nav", list.map(x => x.key));
+    syncNavSeen(list.map(x => x.key));
     const hidden = loadLayout().navHidden || [];
     list.forEach(x => {
         const h = hidden.indexOf(x.key) >= 0;
@@ -369,15 +398,17 @@ export function applyAll() {
     try {
         const cfg = loadLayout();
         document.body.toggleAttribute("data-liuli-menu-compact", !!cfg.menuCompact);
-        const tb = cfg.titlebar === "native" ? "native" : "float";
-        if (document.body.dataset.liuliTb !== tb) document.body.dataset.liuliTb = tb;
+        if (document.body.dataset.liuliTb !== "native") document.body.dataset.liuliTb = "native";
         /* 左侧导航栏「固定」（需求 B）：body[data-liuli-nav-pin]，
          * 固定时的排版还原写在后加载的 layout-custom.css 里。
          * renderer/index.js 的 installRevealTracker 看到这个属性就不再展开 / 收起导航。
          * 顺手清掉「展开」标记：切到固定后鼠标不动时，残留下的 data-liuli-r-nav
          * 会让 CSS 继续按展开态算材质（唯一一处跨模块清理）。 */
         document.body.toggleAttribute("data-liuli-nav-pin", !!cfg.navPin);
-        if (cfg.navPin && document.body.dataset.liuliRNav) delete document.body.dataset.liuliRNav;
+        if (cfg.navPin) {
+            if (document.body.dataset.liuliRNav) delete document.body.dataset.liuliRNav;
+            document.getElementById("liuli-nav-handle")?.removeAttribute("data-liuli-sidebar-hover");
+        }
         applyNav();
         const bar = applyBar();
         document.querySelectorAll(".q-context-menu.aio-right-click-menu").forEach(applyMenu);
@@ -389,12 +420,12 @@ export function installLayout(barChanged) {
     onBarChange = barChanged;
     watchMenus();
     addEventListener("storage", e => {
-        if (e.key === KEY) {
+        if (e.key === KEY || e.key === null) {
             layoutEditVersion++;
             layoutCache = readStorageObject(KEY);
             applyAll();
         }
-        if (e.key === SEEN_KEY) {
+        if (e.key === SEEN_KEY || e.key === null) {
             seenEditVersion++;
             seenCache = readStorageObject(SEEN_KEY);
         }
@@ -490,11 +521,6 @@ export function buildLayoutControls(host, expanded = new Set()) {
     const cfg = loadLayout();
     const seen = loadSeen();
     const save = () => saveLayout(cfg);
-
-    /* 窗口按钮（#4 #10） */
-    const windowGroup = addSettingsGroup(host, "窗口按钮", "标题栏控件", expanded.has("窗口按钮"));
-    seg(windowGroup, "标题栏控件", [["float", "悬浮"], ["native", "常驻（原版）"]], cfg.titlebar === "native" ? "native" : "float", v => { cfg.titlebar = v; save(); });
-    windowGroup.appendChild(el("div", "liuli-field__hint", "悬浮：最小化 / 关闭按钮和头像平时隐藏，鼠标移到窗口顶边左右两端时出现。常驻：恢复 QQ 原来的标题栏，按钮一直显示。"));
 
     /* 右键菜单 */
     const menuGroup = addSettingsGroup(host, "右键菜单", "显示方式与菜单排序", expanded.has("右键菜单"));
@@ -603,4 +629,10 @@ export function buildLayoutSection(host) {
     const box = el("div", "liuli-lo");
     host.appendChild(box);
     buildLayoutControls(box);
+    return () => {
+        const openGroups = new Set(Array.from(box.querySelectorAll(":scope > details[open] .liuli-settings-group__title"),
+            title => title.textContent));
+        box.replaceChildren();
+        buildLayoutControls(box, openGroups);
+    };
 }

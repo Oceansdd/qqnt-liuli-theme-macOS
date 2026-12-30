@@ -6,8 +6,10 @@
 
 const SLUG = "liuli-dsh-theme";
 import "./pin-groups.js";
+import { renderElement } from "./markdown.js";
+import * as nameShadow from "./name-shadow.js";
 import { FONT_SET_KEY, llApplyFont, buildFontControls } from "./font-picker.js";
-import { installLayout, applyBar, nativeBarItem, getActiveInputArea, isInputRendered, applyAll as llLayoutPass, buildLayoutSection, addSettingsGroup } from "./layout-custom.js";
+import { installLayout, applyBar, nativeBarItem, getActiveInputArea, isInputRendered, applyAll as llLayoutPass, buildLayoutSection, addSettingsGroup, flushLayoutPending, resetLayoutCache } from "./layout-custom.js";
 import { installArkExternal } from "./ark-external.js";
 import { ROLE_KEY, loadRoles, roleVars, accentPalette, buildRoleControls } from "./color-roles.js";
 // 诊断运行时（契约 installer/DIAG-COVERAGE.md 第三、3.2、3.3、3.5 节）：
@@ -18,15 +20,21 @@ import {
     collectDiagnostics, getErrors, getErrorCount, buildExportPayload, setImageRatioReader,
     noteThemeFailure, notePanelBuild
 } from "./diag.js";
-import { installAvatarStick } from "./stick-avatars.js";
+import { installAvatarStick, scheduleStick } from "./stick-avatars.js";
+import { installBackgroundPerformance } from "./background-performance.js";
+import { readMessageRecord, readContactType } from "./qq-bridge.js";
+import { setScrollTimeEnabled } from "./scroll-time.js";
+import { motion } from "./motion.js";
+import { installSidePaneMotion } from "./side-pane-motion.js";
+import { installSwitchMotion } from "./switch-motion.js";
 import { initSideLists, installSideListObserver, llWatchContactList } from "./side-lists.js";
 import {
-    moveSenderIntoBubble, liuliMessagePass, installMessageObserver, markThemeDirty, installThemePasses
+    moveSenderIntoBubble, syncRowMetadata, liuliMessagePass, installMessageObserver, syncMessageRoots, markThemeDirty, installThemePasses
 } from "./theme-passes.js";
 beginBoot();
 installDiagRuntime();
 const ASSET_BASE = "local://profile/plugins/" + SLUG + "/assets/";
-const FILES = ["wallpaper.css", "qq-tokens.css", "palette.css", "liuli.css", "typography.css", "panel.css", "settings-page.css", "details.css", "no-dividers.css", "input-bar.css", "bubbles.css", "layout.css", "lists.css", "motion.css", "markdown.css", "layout-custom.css", "liquid-glass.css", "pin-groups.css"];
+const FILES = ["wallpaper.css", "qq-tokens.css", "palette.css", "liuli.css", "typography.css", "panel.css", "settings-page.css", "details.css", "no-dividers.css", "input-bar.css", "bubbles.css", "scroll-time.css", "layout.css", "lists.css", "motion.css", "markdown.css", "layout-custom.css", "liquid-glass.css", "pin-groups.css"];
 const STYLE_ID = "liuli-dsh-theme";
 const WALLPAPER = ASSET_BASE + "wallpaper.jpg";
 // 默认壁纸不随插件发布：assets/wallpaper.css（内联壁纸）和 assets/wallpaper.jpg（取色用）
@@ -39,6 +47,12 @@ function shouldSkipTheme() {
     return location.href === "about:blank" || location.hash === "#/screenshareclosewindow";
 }
 
+// 只读聊天记录查看页（合并转发 / 历史记录）保持原生 QQ 气泡，避免无 .chat-msg-area 容器下套用 TG/TIM 气泡样式错位
+function isNativeBubbleRoute(hash = location.hash || "") {
+    return hash === "#/forward" || hash.startsWith("#/forward/") || hash.startsWith("#/forward?")
+        || hash === "#/chat-history" || hash.startsWith("#/chat-history/") || hash.startsWith("#/chat-history?");
+}
+
 /* ---------- 路由作用域 ---------- */
 function installRouteScope() {
     if (window.__liuliRouteScope) return;
@@ -47,6 +61,7 @@ function installRouteScope() {
     const sync = () => {
         const hash = location.hash || "";
         const path = location.pathname || "";
+        const routeChanged = body.dataset.hash !== hash || body.dataset.pathname !== path;
         if (body.dataset.hash !== hash) body.dataset.hash = hash;
         if (body.dataset.pathname !== path) body.dataset.pathname = path;
         // 值不变就不写：body 上的自定义属性一写，整页样式都要重算
@@ -55,7 +70,20 @@ function installRouteScope() {
         const scope = hash.indexOf("#/setting") === 0 ? "setting"
             : (hash === "#/main" || hash.indexOf("#/main/") === 0) ? "main"
             : (hash === "" || hash === "#/blank") ? "boot" : "aux";
-        if (body.dataset.liuliScope !== scope) body.dataset.liuliScope = scope;
+        if (body.dataset.liuliScope !== scope) {
+            body.dataset.liuliScope = scope;
+            if (scope !== "main") {
+                document.getElementById("liuli-nav-handle")?.removeAttribute("data-liuli-sidebar-hover");
+            }
+            // 预创建窗口从 #/blank 切入主窗时补装侧栏与切会话动效控制器
+            if (scope === "main" && window.__liuliMainMotionBooted) {
+                llInstallMainMotions();
+            }
+        }
+        if (routeChanged) {
+            syncMessageRoots();
+            if (body.dataset.liuliChatStyle) llApplyChatStyle();
+        }
         // 预创建窗口可以先恢复外观，再切到真正的会话页。
         if (llPinGroupsInContactRoute !== undefined && llPinGroupsInContactRoute !== llPinGroupsRoute()) {
             llApplyPinGroups();
@@ -510,7 +538,8 @@ const LL_RESET_KNOWN_KEYS = [
     "liuli-layout", "liuli-layout-seen", "liuli-dsh-mode", "liuli-dsh-wallpaper",
     "liuli-dsh-wallpaper-rev", "liuli-dsh-main-viewport", "liuli-settings-tab",
     "liuli-md-render", "liuli-font", FONT_SET_KEY, "liuli-dsh-settings", "liuli-color-roles",
-    "liuli-wp-advice-dismissed", "liuli-material", "liuli-input-layout"
+    "liuli-wp-advice-dismissed", "liuli-material", "liuli-input-layout",
+    "liuli-scroll-time", "liuli-self-text-align"
 ];
 
 /* ---------- macOS 文字 + 配色设置文件持久化 ----------
@@ -520,8 +549,12 @@ const LL_COLOR_SOURCE_KEY = "liuli-color-source";
 const LL_MATERIAL_KEY = "liuli-material";
 const LL_HIDE_IMAGE_NAMES_KEY = "liuli-hide-image-names";
 const LL_BUBBLE_SIZE_KEY = "liuli-bubble-size";
+const LL_AVATAR_KEY = "liuli-avatar-position";
+const LL_NAME_SHADOW_KEY = "liuli-name-shadow";
+const LL_SCROLL_TIME_KEY = "liuli-scroll-time";
+const LL_SELF_TEXT_ALIGN_KEY = "liuli-self-text-align";
 const LL_CHAT_STYLE_KEY = "liuli-chat-style";
-const LL_CHAT_STYLES = [["tg", "TG"], ["classic", "原版"], ["tim", "TIM"]];
+const LL_CHAT_STYLES = [["tg", "TG"], ["tim", "TIM"], ["classic", "QQ"]];
 const LL_INPUT_LAYOUT_KEY = "liuli-input-layout";
 const LL_INPUT_LAYOUTS = [["native", "QQ"], ["tg", "琉璃"], ["telegram", "TG"]];
 const LL_HIDE_EMPTY_LOGO_KEY = "liuli-hide-empty-logo";
@@ -541,8 +574,8 @@ const LL_PIN_GROUP_KEY = "liuli-pin-group";
 const LL_PIN_COLOR_KEY = "liuli-pin-color";
 const LL_PIN_COLLAPSED_KEY = "liuli-pin-collapsed";
 const LL_PIN_KEYS = [LL_PIN_GROUP_KEY, LL_PIN_COLOR_KEY, LL_PIN_COLLAPSED_KEY];
-const LL_CHAT_EXTRA_KEYS = [LL_SELECTION_STRENGTH_KEY, LL_SENDER_COLOR_KEY, LL_HIDE_EMPTY_LOGO_KEY, ...LL_CHAT_FONT_FIELDS.map(({ key }) => key), ...LL_GROUP_COLORS.flatMap(({ key }) => [key, key + "-text"])];
-const LL_APPEARANCE_KEYS = ["liuli-color-roles", "liuli-md-render", "liuli-font", FONT_SET_KEY, "liuli-dsh-mode", LL_MATERIAL_KEY, "liuli-chat-backdrop", LL_CHAT_STYLE_KEY, LL_BUBBLE_SIZE_KEY, LL_HIDE_IMAGE_NAMES_KEY, LL_COLOR_SOURCE_KEY, LL_INPUT_LAYOUT_KEY, ...LL_CHAT_EXTRA_KEYS, ...LL_PIN_KEYS];
+const LL_CHAT_EXTRA_KEYS = [LL_NAME_SHADOW_KEY, LL_SCROLL_TIME_KEY, LL_SELF_TEXT_ALIGN_KEY, LL_SELECTION_STRENGTH_KEY, LL_SENDER_COLOR_KEY, LL_HIDE_EMPTY_LOGO_KEY, ...LL_CHAT_FONT_FIELDS.map(({ key }) => key), ...LL_GROUP_COLORS.flatMap(({ key }) => [key, key + "-text"])];
+const LL_APPEARANCE_KEYS = ["liuli-color-roles", "liuli-md-render", "liuli-font", FONT_SET_KEY, "liuli-dsh-mode", LL_MATERIAL_KEY, "liuli-chat-backdrop", LL_AVATAR_KEY, LL_CHAT_STYLE_KEY, LL_BUBBLE_SIZE_KEY, LL_HIDE_IMAGE_NAMES_KEY, LL_COLOR_SOURCE_KEY, LL_INPUT_LAYOUT_KEY, ...LL_CHAT_EXTRA_KEYS, ...LL_PIN_KEYS];
 let llAppearanceEditVersion = 0;
 let llAppearanceSubscribed = false;
 const llAppearancePending = new Set();
@@ -624,7 +657,7 @@ async function llRestoreAppearance(boot) {
         llApplyChatExtras();
         llApplyPinGroups();
         // 其它 QQ 窗口在运行时修改配置时，立即重应用视觉效果。
-        try { llApplyFont(); llApplyMode(false); llMarkdownPass(); }
+        try { llApplyFont(); llApplyMode(); llRefreshMarkdownControls(); llMarkdownPass(); }
         catch (e) { console.warn("[liuli] appearance 重新应用失败:", e); }
         window.__liuliPaletteApplied = false;
         try { await applyDynamicPalette(); } catch (e) {}
@@ -639,8 +672,9 @@ function llSubscribeAppearance() {
 
 async function llResetAll() {
     let ok = true;
-    // 避免旧窗口里尚未完成的保存请求在重置后把 appearance.json 写回来。
-    await Promise.allSettled(Array.from(llAppearancePending));
+    // 避免旧窗口里尚未完成的保存请求在重置后把 appearance.json 或 layout.json 写回来
+    await Promise.allSettled([...Array.from(llAppearancePending), flushLayoutPending()]);
+    llAppearanceEditVersion++;
     /* 1) localStorage：先按前缀扫一遍 */
     try {
         const keys = [];
@@ -653,12 +687,19 @@ async function llResetAll() {
         ok = false;
         try { console.warn("[liuli-dsh-theme] reset localStorage failed:", e && e.message); } catch (err) {}
     }
-    /* 2) 已知键再显式删一遍兜底。
-     * 用字面量而不是后面的 LL_* 常量：启动最早期调用时那些 const 还没初始化，引用会撞 TDZ。 */
+    /* 2) 已知键再显式删一遍兜底
+     * 用字面量而不是后面的 LL_* 常量：启动最早期调用时那些 const 还没初始化，引用会撞 TDZ */
     for (const k of LL_RESET_KNOWN_KEYS) {
         try { localStorage.removeItem(k); } catch (e) {}
     }
-    /* 3) 文件存档同步重置；否则布局/壁纸会在下次启动时从 JSON 复活。 */
+    /* 清空内存中的壁纸回退与布局缓存，防止 localStorage 清空后继续读回旧值 */
+    llWallpaperEditVersion++;
+    llWallpaperFallback = null;
+    llWallpaperPreferFallback = false;
+    llWpLast = null;
+    llWpRevSeen = "";
+    resetLayoutCache();
+    /* 3) 文件存档同步重置；否则布局/壁纸会在下次启动时从 JSON 复活 */
     try {
         const api = window.liuli_api;
         for (const method of ["layoutReset", "wallpaperReset", "appearanceReset"]) {
@@ -748,9 +789,14 @@ try {
             // 别的窗口可能还是旧版（只写 dim），进来先统一迁移一遍
             const incoming = llNormalizeSettings(JSON.parse(e.newValue));
             llSuppressBroadcast = true;
+            window.__liuliSettingsCache = Object.assign({}, incoming);
+            if (embeddedSettings) Object.assign(embeddedSettings, incoming);
             applySettings(incoming, false);
-            // 面板若存在，同步滑条位置
-            const sliders = document.querySelectorAll(".liuli-slider:not([data-liuli-chat-backdrop], [data-liuli-bubble-size], [data-liuli-chat-font], [data-liuli-selection-slider])");
+            // 「遮罩颜色」分段按钮先刷新，避免后续滑条 input 事件把旧遮罩色写回
+            llRefreshVeilSegs(incoming);
+            // 面板已构建但未挂载时也要同步 embeddedPanel 内的滑条，避免旧控件值回写
+            const root = embeddedPanel || document;
+            const sliders = root.querySelectorAll(".liuli-slider[data-liuli-material-field]");
             if (sliders.length === FIELDS.length) {
                 FIELDS.forEach(function (f, i) {
                     const el = sliders[i];
@@ -760,9 +806,8 @@ try {
                     }
                 });
             }
-            // 「遮罩颜色」分段按钮也跟着刷新（需求 A.4）
-            llRefreshVeilSegs(incoming);
         } catch (err) {
+            console.warn("[liuli] 材质面板同步失败", err);
         } finally {
             llSuppressBroadcast = false;
         }
@@ -1710,65 +1755,49 @@ initSideLists(llApplyPinGroups);
  * 实测把手已 hover、侧栏仍不展开）。进入入口或控件本身 → body 打标记；
  * 离开两者 250ms 后清掉。控件节点会被 Vue 重建，所以用 closest 判断。 */
 var LIULI_REVEAL = [
-    ["show-l", "#liuli-top-hint-l, .topbar-profile"],
-    ["show-r", "#liuli-top-hint-r, .window-control-area"],
     ["show-nav", "#liuli-nav-handle, .container-sidebar"]
 ];
 function installRevealTracker() {
     if (window.__liuliReveal2) return;
     window.__liuliReveal2 = true;
-    /* 按坐标判断，不依赖 mouseover/mouseout：
-     * 那两个事件在 QQ 里会晚一拍到达，且离开时偶尔不来，标记就卡住不收。
-     *   左边缘 ≤8px（整条）           → 展开导航；展开后指针在导航卡上就保持
-     *   顶边 ≤ 胶囊底边（≈36px）左/右  → 唤出左上 / 右上胶囊；指针在胶囊上就保持
-     * 离开后收起：导航 250ms；胶囊 600ms（#4 #10：给鼠标从感应条挪到按钮上留余量）。 */
-    var EDGE = 8, PAD = 18, CORNER = 200;
-    /* #32.4a：顶部唤出区不能只有窗口顶边 8px（--ll-dock-gap）。胶囊本体是
-     * top:6px + height:30px（assets/layout.css:459-462），按钮 34×26 的点击面从
-     * y≈8 才开始——只认 y≤8 时「光标已经在按钮上」反而唤不出来、点下去也没反应，
-     * 用户必须再往下摸一次才行。这里把顶部感应带放宽到胶囊底边（≈36px）；
-     * 左边缘（导航）仍只用 EDGE，不受影响。 */
-    var TOP_EDGE = 36, topEdgeCache = 0;
-    function topEdge() {
-        if (topEdgeCache) return topEdgeCache;
-        var v = TOP_EDGE;
-        try {
-            var el = document.querySelector(".topbar-profile") || document.querySelector(".window-control-area");
-            if (el) {
-                var t = parseFloat(getComputedStyle(el).top);
-                var hh = el.offsetHeight || 0;
-                if (isFinite(t) && hh > 0) v = Math.max(v, t + hh);      // top + height = 胶囊底边
-            }
-            var band = document.getElementById("liuli-top-hint-l");
-            if (band) {
-                var bh = band.getBoundingClientRect().height;
-                if (bh > 0) v = Math.max(v, bh);                          // CSS 若把感应条加高，跟着它走
-            }
-        } catch (e) { /* 静默 */ }
-        topEdgeCache = Math.max(EDGE, Math.min(64, v));   // 夹一层上限，CSS 改坏了也不至于整屏都算顶边
-        return topEdgeCache;
+    /* 按坐标判断左侧导航栏自动隐藏，macOS 统一使用原生常驻顶栏 */
+    var EDGE = 8, PAD = 18;
+    var HOLD = { nav: 250 };
+    var state = {}, timers = {};
+    var sidebarHovered = false;
+    delete document.body.dataset.liuliRL;
+    delete document.body.dataset.liuliRR;
+    function inSidebar(node) {
+        var el = node && (node.nodeType === 1 ? node : node.parentElement);
+        return !!(el && el.closest && el.closest(".container-sidebar"));
     }
-    var HOLD = { nav: 250, l: 600, r: 600 };
-    var KEYS = { l: "liuliRL", r: "liuliRR", nav: "liuliRNav" };
-    var state = {}, timers = {}, last = { x: -1, y: -1 };
     /* 需求 B：导航栏切成「固定」（body[data-liuli-nav-pin]）后常驻显示，
      * 不再跟鼠标展开 / 收起，也不释放焦点（releaseNavFocus 只在收起时调）。 */
-    function navPinned() { return document.body.dataset.liuliNavPin === "1"; }
+    function navPinned() { return document.body.hasAttribute("data-liuli-nav-pin"); }
+    function setSidebarHover(on) {
+        var next = !!on && !navPinned();
+        if (!next && !sidebarHovered) return;
+        var handle = document.getElementById("liuli-nav-handle");
+        if (sidebarHovered === next && (!handle || handle.hasAttribute("data-liuli-sidebar-hover") === next)) return;
+        sidebarHovered = next;
+        if (handle) handle.toggleAttribute("data-liuli-sidebar-hover", next);
+    }
     function dropNav() {
+        setSidebarHover(false);
         if (timers.nav) { clearTimeout(timers.nav); timers.nav = 0; }
         if (!state.nav && !document.body.dataset.liuliRNav) return;
         state.nav = false;
-        delete document.body.dataset.liuliRNav;   // 固定时不该再有「展开」标记，否则 CSS 仍按展开态算
+        delete document.body.dataset.liuliRNav;
     }
     function set(k, on, hold) {
         if (k === "nav" && navPinned()) { dropNav(); return; }
         if (on) {
             if (timers[k]) { clearTimeout(timers[k]); timers[k] = 0; }
-            if (!state[k]) { state[k] = true; document.body.dataset[KEYS[k]] = "1"; }
+            if (!state[k]) { state[k] = true; document.body.dataset.liuliRNav = "1"; }
         } else if (state[k] && !timers[k]) {
             timers[k] = setTimeout(function () {
                 timers[k] = 0; state[k] = false;
-                delete document.body.dataset[KEYS[k]];
+                delete document.body.dataset.liuliRNav;
                 if (k === "nav") releaseNavFocus();
             }, hold || HOLD[k]);
         }
@@ -1789,56 +1818,35 @@ function installRevealTracker() {
         var r = el.getBoundingClientRect();
         return r.width > 0 && x >= r.left - PAD && x <= r.right + PAD && y >= r.top - PAD && y <= r.bottom + PAD;
     }
-    function nativeBar() { return document.body.dataset.liuliTb === "native"; }
     function onMove(e) {
-        var x = e.clientX, y = e.clientY, w = window.innerWidth;
-        last.x = x; last.y = y;
+        var x = e.clientX, y = e.clientY;
+        setSidebarHover(inSidebar(e.target));
         set("nav", x <= EDGE || (state.nav && over(".container-sidebar", x, y)));
-        if (nativeBar()) { set("l", false); set("r", false); return; }
-        // #32.4a：顶部按胶囊底边算（≈36px），不再只认窗口顶边 8px
-        var top = topEdge();
-        set("l", (y <= top && x >= 56 && x <= CORNER + 56) || (state.l && over(".topbar-profile", x, y)));
-        set("r", (y <= top && x >= w - CORNER) || (state.r && over(".window-control-area", x, y)));
     }
-    /* 鼠标进到拖动区 / 离开窗口时页面只收到一次 mouseleave，之后不再有 mousemove。
-     * 如果离开前指针就在胶囊附近，多半只是经过了一小段拖动区，晚一点再收。 */
+    function onMouseOver(e) {
+        setSidebarHover(inSidebar(e.target));
+    }
+    function onMouseOut(e) {
+        if (inSidebar(e.target) && !inSidebar(e.relatedTarget)) setSidebarHover(false);
+    }
     function onLeave() {
+        setSidebarHover(false);
         set("nav", false);
-        ["l", "r"].forEach(function (k) {
-            var sel = k === "l" ? ".topbar-profile" : ".window-control-area";
-            set(k, false, state[k] && over(sel, last.x, last.y) ? 1500 : HOLD[k]);
-        });
     }
-    function onBlur() { set("nav", false); set("l", false); set("r", false); }
+    function onBlur() { setSidebarHover(false); set("nav", false); }
     document.addEventListener("mousemove", onMove, true);
+    document.addEventListener("mouseover", onMouseOver, true);
+    document.addEventListener("mouseout", onMouseOut, true);
     document.documentElement.addEventListener("mouseleave", onLeave);
     window.addEventListener("blur", onBlur);
 }
 
-/* ---------- 悬浮控件与侧栏的指向入口 ----------
- * ⚠️ QQ 顶部 40px 与左侧 52px 是窗口拖动区（-webkit-app-region: drag），
- * Windows 下鼠标在拖动区里不会把事件发给页面，:hover 永远不触发。
- * 所以入口必须是单独的 no-drag 元素，挂在 body 下（Vue 不会清掉）。
- *   #liuli-top-hint-l / -r：窗口顶边（#32.4a 后放宽到胶囊底边 ≈36px）的感应条，
- *                          指向时唤出左上/右上胶囊
- *   #liuli-nav-handle    ：左边缘的小把手，指向时滑出导航栏 */
+/* ---------- 侧栏的指向入口 ----------
+ * macOS 统一使用原生常驻顶栏，此处仅保留左边缘展开把手 */
 function ensureHoverEntries() {
     try {
         installRevealTracker();
-        [["liuli-top-hint-l", "唤出个人信息"], ["liuli-top-hint-r", "唤出窗口按钮"]].forEach(function (pair) {
-            var el = document.getElementById(pair[0]);
-            if (!el) {
-                el = document.createElement("div");
-                el.id = pair[0];
-                el.className = "liuli-top-hint";
-                el.title = pair[1];
-                document.body.appendChild(el);
-            }
-            /* #32.4a：感应条要覆盖胶囊高度（≈36px），所以它必须待在胶囊下面，
-             * 否则会挡住胶囊上按钮的真实点击面。胶囊是 z-index 3600，这里内联兜底
-             * 到 3500——CSS 那边不管怎么调高度都不会把按钮点没了。 */
-            if (el.style.zIndex !== "3500") el.style.zIndex = "3500";
-        });
+        document.querySelectorAll(".liuli-top-hint").forEach(function (el) { el.remove(); });
         if (!document.getElementById("liuli-nav-handle")) {
             var h = document.createElement("div");
             h.id = "liuli-nav-handle";
@@ -2659,6 +2667,10 @@ function buildWallpaperControls(host) {
         stage = null;
         note.style.display = st.src && fit !== "cover" ? "" : "none";
         if (!st.src) {
+            fileName.textContent = "";
+            selectMode = false;
+            selBox = null;
+            drag = null;
             previewHost.style.display = "none";
             previewActions.style.display = "none";
             return;
@@ -2804,38 +2816,19 @@ function buildWallpaperControls(host) {
  *   跟随 QQ / 亮色 / 暗色，存在 localStorage，所有窗口同步。
  *   色板全部由 MCU 按明暗重新派生（同一套壁纸取色）。
  * ════════════════════════════════════════════════════════════ */
-const LL_MODE_KEY = "liuli-dsh-mode";
 function llThemeMode() {
-    try {
-        const v = localStorage.getItem(LL_MODE_KEY);
-        return v === "light" || v === "dark" ? v : "auto";
-    } catch (e) { return "auto"; }
+    return "auto";
 }
 function llIsDark() {
-    const m = llThemeMode();
-    if (m === "light") return false;
-    if (m === "dark") return true;
     return document.body.classList.contains("q-theme-tokens-dark")
         || document.body.getAttribute("q-theme") === "dark";
 }
-function llApplyMode(withTransition, x, y) {
-    const run = function () {
-        const m = llThemeMode();
-        if (m === "auto") delete document.body.dataset.liuliMode;
-        else document.body.dataset.liuliMode = m;
-        document.body.dataset.liuliDark = llIsDark() ? "1" : "0";
-        window.__liuliPaletteApplied = false;
-        return applyDynamicPalette();
-    };
-    if (withTransition && typeof document.startViewTransition === "function") {
-        const root = document.documentElement;
-        root.style.setProperty("--vt-x", (x || innerWidth / 2) + "px");
-        root.style.setProperty("--vt-y", (y || innerHeight / 2) + "px");
-        root.style.setProperty("--vt-r", Math.hypot(innerWidth, innerHeight) + "px");
-        document.startViewTransition(run);
-    } else {
-        run();
-    }
+function llApplyMode() {
+    delete document.body.dataset.liuliMode;
+    document.body.dataset.liuliDark = llIsDark() ? "1" : "0";
+    llApplyNameShadow();
+    window.__liuliPaletteApplied = false;
+    return applyDynamicPalette();
 }
 try {
     window.addEventListener("storage", function (e) {
@@ -2845,19 +2838,17 @@ try {
         if (e.key === LL_INPUT_LAYOUT_KEY || e.key === null) llApplyInputLayout();
         if (LL_CHAT_EXTRA_KEYS.includes(e.key) || e.key === null) llApplyChatExtras();
         if (e.key === LL_BUBBLE_SIZE_KEY || e.key === null) llApplyBubbleSize();
-        if (e.key === LL_CHAT_STYLE_KEY || e.key === LL_HIDE_IMAGE_NAMES_KEY || e.key === null) llApplyChatStyle();
+        if (e.key === LL_AVATAR_KEY || e.key === LL_CHAT_STYLE_KEY || e.key === LL_HIDE_IMAGE_NAMES_KEY || e.key === LL_SCROLL_TIME_KEY || e.key === LL_SELF_TEXT_ALIGN_KEY || e.key === null) llApplyChatStyle();
         if (e.key === "liuli-chat-backdrop" || e.key === null) llApplyChatBackdrop();
-        if (e.key === LL_MODE_KEY) { llApplyMode(false); if (typeof llModeRefresh === "function") llModeRefresh(); }
         // 配色（颜色角色）在别的窗口改了：重新派生一次色板
         if (e.key === ROLE_KEY || e.key === LL_COLOR_SOURCE_KEY) { window.__liuliPaletteApplied = false; applyDynamicPalette(); }
     });
 } catch (e) {}
-let llModeRefresh = null;
 try {
     new MutationObserver(function () {
-        if (shouldSkipTheme() || llThemeMode() !== "auto") return;
+        if (shouldSkipTheme()) return;
         const d = llIsDark() ? "1" : "0";
-        if (document.body.dataset.liuliDark !== d) llApplyMode(false);
+        if (document.body.dataset.liuliDark !== d) llApplyMode();
     }).observe(document.body, { attributes: true, attributeFilter: ["q-theme", "class"] });
 } catch (e) {}
 
@@ -2928,26 +2919,17 @@ async function llCheckModeAdvice(box) {
     const result = { luma: y, current: cur, other: alt, advise: cur < 4.5 && alt >= cur * 1.5 };
     if (!result.advise) return result;
 
-    const target = dark ? "light" : "dark";
     const msg = document.createElement("div");
     msg.className = "liuli-wp-advice__text";
     msg.textContent = (dark ? "这张壁纸偏亮，暗色主题下的浅色文字不够清楚" : "这张壁纸偏暗，亮色主题下的深色文字不够清楚")
-        + "（估算对比度 " + cur.toFixed(1) + ":1）。换成" + (dark ? "亮色" : "暗色") + "主题约 " + alt.toFixed(1) + ":1。";
+        + "（估算对比度 " + cur.toFixed(1) + ":1），可在 QQ 外观设置切换明暗或调高壁纸遮罩";
     const acts = document.createElement("div");
     acts.className = "liuli-wp-actions";
-    const go = llBtn("切换为" + (dark ? "亮色" : "暗色"), "primary");
-    go.addEventListener("click", function (e) {
-        void llPersistAppearance(LL_MODE_KEY, target);
-        llApplyMode(true, e.clientX, e.clientY);
-        if (typeof llModeRefresh === "function") llModeRefresh();
-        box.hidden = true;
-    });
-    const keep = llBtn("保持现状", "ghost");
+    const keep = llBtn("知道了", "ghost");
     keep.addEventListener("click", function () {
         try { localStorage.setItem(LL_WP_ADVICE_KEY, fp + "|" + (dark ? "dark" : "light")); } catch (err) {}
         box.hidden = true;
     });
-    acts.appendChild(go);
     acts.appendChild(keep);
     box.appendChild(msg);
     box.appendChild(acts);
@@ -2966,11 +2948,11 @@ function llMaterialMode() {
     } catch (e) { return "classic"; }
 }
 
-function llApplyMaterial(root = document) {
+function llApplyMaterial(root = embeddedPanel || document) {
     const mode = llMaterialMode();
     const liquid = mode === "liquid-glass";
     document.body.toggleAttribute("data-liuli-liquid-glass", liquid);
-    llApplySelectionStrength();
+    llApplySelectionStrength(root);
     for (const button of root.querySelectorAll("[data-liuli-material-option]")) {
         const selected = button.dataset.liuliMaterialOption === mode;
         button.classList.toggle("is-active", selected);
@@ -2995,27 +2977,33 @@ function llSetHidden(el, hidden) {
 function llApplyChatStyle(root = embeddedPanel || document) {
     const body = document.body;
     const saved = localStorage.getItem(LL_CHAT_STYLE_KEY);
-    const style = LL_CHAT_STYLES.some(([value]) => value === saved) ? saved : "tg";
+    const savedStyle = LL_CHAT_STYLES.some(([value]) => value === saved) ? saved : "tg";
+    const style = isNativeBubbleRoute() ? "classic" : savedStyle;
     if (body.dataset.liuliChatStyle !== style) {
         const previous = body.dataset.liuliChatStyle;
         body.dataset.liuliChatStyle = style;
         if (previous) {
-            if (previous === "tg") moveSenderIntoBubble();
-            if (style === "classic") {
-                for (const avatar of body.querySelectorAll(".avatar-span[data-liuli-ty]")) {
-                    avatar.style.removeProperty("transform");
-                    delete avatar.dataset.liuliTy;
-                }
-            } else {
-                liuliMessagePass();
-            }
+            liuliMessagePass();
             window.__liuliMsgObs?.takeRecords();
         }
     }
+    const position = localStorage.getItem(LL_AVATAR_KEY) === "top" ? "top" : "bottom";
+    if (body.dataset.liuliAvatarPosition !== position) {
+        body.dataset.liuliAvatarPosition = position;
+        if (window.__liuliStickInstalled) scheduleStick();
+    }
+    for (const button of root.querySelectorAll("[data-liuli-avatar-option]")) {
+        const active = button.dataset.liuliAvatarOption === position;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+    }
+    llApplyNameShadow(root);
+    llApplyScrollTime(root);
+    llApplySelfTextAlign(root);
     const hideImageNames = localStorage.getItem(LL_HIDE_IMAGE_NAMES_KEY) === "1";
     if (body.hasAttribute("data-liuli-hide-image-names") !== hideImageNames) {
         body.toggleAttribute("data-liuli-hide-image-names", hideImageNames);
-        if (style === "tg") liuliMessagePass();
+        liuliMessagePass();
     }
     for (const button of root.querySelectorAll("[data-liuli-hide-image-names-option]")) {
         const selected = (button.dataset.liuliHideImageNamesOption === "1") === hideImageNames;
@@ -3023,12 +3011,12 @@ function llApplyChatStyle(root = embeddedPanel || document) {
         button.setAttribute("aria-pressed", String(selected));
     }
     for (const button of root.querySelectorAll("[data-liuli-chat-style-option]")) {
-        const selected = button.dataset.liuliChatStyleOption === style;
+        const selected = button.dataset.liuliChatStyleOption === savedStyle;
         button.classList.toggle("is-active", selected);
         button.setAttribute("aria-pressed", String(selected));
     }
     for (const el of root.querySelectorAll("[data-liuli-only-chat]")) {
-        llSetHidden(el, !el.dataset.liuliOnlyChat.split(" ").includes(style));
+        llSetHidden(el, !el.dataset.liuliOnlyChat.split(" ").includes(savedStyle));
     }
 }
 
@@ -3070,10 +3058,10 @@ function buildSliderField({ label, min, max, step, hint }) {
     return { field, slider, value };
 }
 
-function llApplyChatBackdrop(root = document) {
+function llApplyChatBackdrop(root = embeddedPanel || document) {
     const value = llChatBackdrop();
     document.body.style.setProperty("--ll-chat-overlay-opacity", String(value.opacity));
-    document.body.style.setProperty("--ll-chat-overlay-blur", value.blur ? "blur(" + value.blur + "px) saturate(1.6)" : "none");
+    document.body.style.setProperty("--ll-chat-overlay-blur", value.blur ? "blur(" + value.blur + "px)" : "none");
     for (const input of root.querySelectorAll("[data-liuli-chat-backdrop]")) {
         const key = input.dataset.liuliChatBackdrop;
         input.value = value[key];
@@ -3097,7 +3085,7 @@ function buildChatBackdropControls(host) {
             const value = llChatBackdrop();
             value[key] = Number(input.value);
             llLocalAppearance("liuli-chat-backdrop", JSON.stringify(value));
-            llApplyChatBackdrop();
+            llApplyChatBackdrop(host);
         });
         input.addEventListener("change", () => {
             void llPersistAppearance("liuli-chat-backdrop", JSON.stringify(llChatBackdrop()));
@@ -3113,8 +3101,14 @@ const LL_BUBBLE_SIZE_FIELDS = [
 ];
 
 function llBubbleSize() {
-    const raw = localStorage.getItem(LL_BUBBLE_SIZE_KEY);
-    return raw ? JSON.parse(raw) : { scale: 100, width: 100 };
+    try {
+        const raw = localStorage.getItem(LL_BUBBLE_SIZE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+        }
+    } catch (e) {}
+    return { scale: 100, width: 100 };
 }
 
 function llApplyBubbleSize(root = embeddedPanel || document) {
@@ -3173,39 +3167,6 @@ function buildAppearanceChoice(host, title, options, attribute, key, apply) {
     }
     row.append(label, controls);
     host.appendChild(row);
-}
-
-function buildModeControls(host) {
-    const row = document.createElement("div");
-    row.className = "liuli-wp-fit liuli-mode-row";
-    const label = document.createElement("span");
-    label.textContent = "明暗主题";
-    const seg = document.createElement("div");
-    seg.className = "liuli-seg";
-    row.appendChild(label);
-    row.appendChild(seg);
-    host.appendChild(row);
-    const btns = {};
-    [["auto", "跟随 QQ"], ["light", "亮色"], ["dark", "暗色"]].forEach(function (p) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "liuli-seg__item";
-        b.textContent = p[1];
-        b.addEventListener("click", function (e) {
-            void llPersistAppearance(LL_MODE_KEY, p[0]);
-            llApplyMode(true, e.clientX, e.clientY);
-            refresh();
-            if (llModeAdviceRefresh) llModeAdviceRefresh();
-        });
-        seg.appendChild(b);
-        btns[p[0]] = b;
-    });
-    function refresh() {
-        const m = llThemeMode();
-        Object.keys(btns).forEach(function (k) { btns[k].classList.toggle("is-active", k === m); });
-    }
-    llModeRefresh = refresh;
-    refresh();
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -3643,18 +3604,49 @@ function buildSelectionStrengthControl(host) {
     host.appendChild(field);
 }
 
-function llApplyChatExtras(root = embeddedPanel || document) {
-    llApplySelectionStrength(root);
-    llApplyChatFonts(root);
-    const body = document.body;
-    const hideLogo = localStorage.getItem(LL_HIDE_EMPTY_LOGO_KEY) === "1";
-    body.toggleAttribute("data-liuli-hide-empty-logo", hideLogo);
-
-    for (const button of root.querySelectorAll("[data-liuli-hide-empty-logo-option]")) {
-        const active = (button.dataset.liuliHideEmptyLogoOption === "1") === hideLogo;
+function llApplyScrollTime(root = embeddedPanel || document) {
+    const enabled = localStorage.getItem(LL_SCROLL_TIME_KEY) === "1";
+    if (!shouldSkipTheme()) setScrollTimeEnabled(enabled, llMsgRecordOf);
+    for (const button of root.querySelectorAll("[data-liuli-scroll-time-option]")) {
+        const active = (button.dataset.liuliScrollTimeOption === "1") === enabled;
         button.classList.toggle("is-active", active);
         button.setAttribute("aria-pressed", String(active));
     }
+}
+
+function llApplySelfTextAlign(root = embeddedPanel || document) {
+    const align = localStorage.getItem(LL_SELF_TEXT_ALIGN_KEY) === "right" ? "right" : "left";
+    const body = document.body;
+    if (body.dataset.liuliSelfTextAlign !== align) body.dataset.liuliSelfTextAlign = align;
+    for (const button of root.querySelectorAll("[data-liuli-self-text-align-option]")) {
+        const active = button.dataset.liuliSelfTextAlignOption === align;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+    }
+}
+
+let llSidePaneMotion = null;
+function llInstallMainMotions() {
+    if (shouldSkipTheme() || document.body.dataset.liuliScope !== "main") return;
+    if (!window.__liuliSidePaneMotion) {
+        llSidePaneMotion = installSidePaneMotion({ readContactType });
+    }
+    if (!window.__liuliSwitchMotion) {
+        installSwitchMotion({
+            motion,
+            readMessageRecord: llMsgRecordOf,
+            sidePaneMotion: llSidePaneMotion || window.__liuliSidePaneMotion
+        });
+    }
+}
+
+function llApplyChatExtras(root = embeddedPanel || document) {
+    llApplySelectionStrength(root);
+    llApplyChatFonts(root);
+    llApplyNameShadow(root);
+    llApplyScrollTime(root);
+    llApplySelfTextAlign(root);
+    const body = document.body;
     const senderColor = localStorage.getItem(LL_SENDER_COLOR_KEY);
     body.toggleAttribute("data-liuli-custom-sender-color", !!senderColor);
     if (senderColor) body.style.setProperty("--ll-sender-color", senderColor);
@@ -3732,6 +3724,93 @@ function buildChatFontControls(host) {
         group.appendChild(field);
     }
     llApplyChatFonts(host);
+}
+
+function llReadNameShadow() {
+    const raw = localStorage.getItem(LL_NAME_SHADOW_KEY);
+    if (!raw) return nameShadow.normalize();
+    try { return nameShadow.normalize(JSON.parse(raw) || {}); }
+    catch (error) {
+        console.warn("[liuli] 昵称阴影配置无效，使用默认值", error);
+        return nameShadow.normalize();
+    }
+}
+
+function llApplyNameShadow(root = embeddedPanel || document, shadow = llReadNameShadow()) {
+    const body = document.body;
+    const css = nameShadow.toCss(shadow, { chatStyle: body.dataset.liuliChatStyle, dark: body.dataset.liuliDark === "1" });
+    body.toggleAttribute("data-liuli-name-shadow", !!css);
+    if (css) body.style.setProperty("--ll-name-shadow", css);
+    else body.style.removeProperty("--ll-name-shadow");
+    for (const group of root.querySelectorAll("[data-liuli-shadow-controls]")) {
+        llSetHidden(group.querySelector("[data-shadow-details]"), shadow.mode !== "custom");
+        const picker = group.querySelector('input[type="color"]');
+        picker.value = shadow.color;
+        llSetHidden(picker, shadow.colorMode !== "custom");
+        for (const button of group.querySelectorAll("button[data-shadow-key]")) {
+            const active = shadow[button.dataset.shadowKey] === button.value;
+            button.classList.toggle("is-active", active);
+            button.setAttribute("aria-pressed", String(active));
+        }
+        for (const input of group.querySelectorAll('input[type="range"]')) {
+            input.value = shadow[input.dataset.shadowKey];
+            input.style.setProperty("--liuli-pct", (100 * input.valueAsNumber / Number(input.max)) + "%");
+            input.closest(".liuli-field").querySelector(".liuli-field__value").textContent = input.value + input.dataset.unit;
+        }
+    }
+}
+
+function buildNameShadowControls(host) {
+    const group = addSettingsGroup(host, "昵称阴影", "仅调整发送者昵称，不改变头衔和正文");
+    group.dataset.liuliShadowControls = "";
+    function update(input, save) {
+        if (!input.dataset.shadowKey) return;
+        const value = input.type === "range" ? input.valueAsNumber : input.value;
+        const next = nameShadow.normalize({ ...llReadNameShadow(), [input.dataset.shadowKey]: value });
+        if (save) void llPersistAppearance(LL_NAME_SHADOW_KEY, JSON.stringify(next));
+        llApplyNameShadow(host, next);
+    }
+    function choice(parent, key, label, options) {
+        const row = document.createElement("div");
+        row.className = "liuli-wp-fit";
+        const buttons = document.createElement("div");
+        buttons.className = "liuli-seg";
+        buttons.setAttribute("role", "group");
+        buttons.setAttribute("aria-label", label);
+        for (const [value, text] of options) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "liuli-seg__item";
+            button.dataset.shadowKey = key;
+            button.value = value;
+            button.textContent = text;
+            button.addEventListener("click", () => update(button, true));
+            buttons.append(button);
+        }
+        row.append(label, buttons);
+        parent.append(row);
+        return row;
+    }
+    choice(group, "mode", "阴影模式", [["default", "默认"], ["off", "关闭"], ["custom", "自定义"]]);
+    const details = document.createElement("div");
+    details.dataset.shadowDetails = "";
+    group.append(details);
+    const colorRow = choice(details, "colorMode", "阴影颜色", [["auto", "自动"], ["custom", "自定义"]]);
+    const picker = document.createElement("input");
+    picker.type = "color";
+    picker.dataset.shadowKey = "color";
+    picker.setAttribute("aria-label", "自定义昵称阴影颜色");
+    colorRow.append(picker);
+    for (const [key, label, unit] of [["opacity", "不透明度", "%"], ["blur", "模糊", "px"],
+        ["angle", "角度", "°"], ["distance", "距离", "px"]]) {
+        const { field, slider } = buildSliderField({ label, ...nameShadow.ranges[key] });
+        slider.dataset.shadowKey = key;
+        slider.dataset.unit = unit;
+        details.append(field);
+    }
+    details.addEventListener("input", e => update(e.target, false));
+    details.addEventListener("change", e => update(e.target, true));
+    llApplyNameShadow(host);
 }
 
 function buildSenderColorControls(host) {
@@ -3928,22 +4007,18 @@ function buildPanelContent(host, settings) {
     const pageDiag = tabs.pages.diag;
 
     buildColorSourceControls(pageColor);
-    /* 「主题」分组：明暗模式（跟随 QQ / 亮色 / 暗色） */
-    const themeGroup = document.createElement("div");
-    themeGroup.className = "liuli-panel__group";
-    themeGroup.textContent = "主题";
-    pageLook.appendChild(themeGroup);
-    buildModeControls(pageLook);
+    /* 材质分组：明暗统一跟随 QQ 外观设置 */
     const group = document.createElement("div");
     group.className = "liuli-panel__group";
     group.textContent = "材质";
     pageLook.appendChild(group);
     buildAppearanceChoice(pageLook, "材质模式", [["classic", "经典琉璃"], ["liquid-glass", "Liquid Glass 风格"]],
-        "liuliMaterialOption", LL_MATERIAL_KEY, llApplyMaterial);
+        "liuliMaterialOption", LL_MATERIAL_KEY, () => llApplyMaterial(host));
 
     const inputs = {};
     for (const f of FIELDS) {
         const { field: wrap, slider, value } = buildSliderField(f);
+        slider.dataset.liuliMaterialField = f.key;
         if (f === GLOW_FIELD) wrap.dataset.liuliGlowField = "";
         slider.value = settings[f.key];
 
@@ -3953,7 +4028,7 @@ function buildPanelContent(host, settings) {
             const pct = f.pct ? f.pct(v) : ((v - f.min) / (f.max - f.min)) * 100;
             slider.style.setProperty("--liuli-pct", Math.max(0, Math.min(100, pct)) + "%");
             value.textContent = f.key === "opacity" ? v.toFixed(2) : (f.unit ? v + f.unit : v.toFixed(2));
-            applySettings(settings);
+            if (!llSuppressBroadcast) applySettings(settings);
         };
         slider.addEventListener("input", sync);
         slider.addEventListener("change", () => saveSettings(settings));
@@ -3974,20 +4049,36 @@ function buildPanelContent(host, settings) {
     buildChatBackdropControls(pageLook);
 
     /* ── 其余各页：原有分组函数原样调用，只是容器从 host 换成对应页 ── */
-    llRoleControlsRefresh = buildRoleControls(pageColor, function (roles) {
+    const roleGroup = addSettingsGroup(pageColor, "配色", "颜色都从壁纸取色派生，决定每个位置用哪一种颜色", true);
+    llRoleControlsRefresh = buildRoleControls(roleGroup, function (roles) {
         void llPersistAppearance(ROLE_KEY, JSON.stringify(roles));
         window.__liuliPaletteApplied = false;
         applyDynamicPalette();
     });
     buildSenderColorControls(pageColor);
+    buildNameShadowControls(pageColor);
     buildGroupColorControls(pageColor);
     buildWallpaperControls(pageWp);      // 壁纸选择 / 裁剪适应 / 壁纸亮度提示
-    const chatGroup = addSettingsGroup(pageLayout, "聊天消息", "气泡样式", true);
+    const chatGroup = addSettingsGroup(pageLayout, "聊天消息", "气泡样式、头像、滚动时间与消息排版", true);
     buildAppearanceChoice(chatGroup, "聊天气泡", LL_CHAT_STYLES, "liuliChatStyleOption", LL_CHAT_STYLE_KEY, llApplyChatStyle);
+    buildAppearanceChoice(chatGroup, "头像位置", [["top", "消息开头"], ["bottom", "消息末尾"]],
+        "liuliAvatarOption", LL_AVATAR_KEY, llApplyChatStyle);
+    chatGroup.lastElementChild.dataset.liuliOnlyChat = "tg tim";
     buildBubbleSizeControls(chatGroup);
-    buildAppearanceChoice(chatGroup, "隐藏 TG 纯图片昵称", [["0", "关闭"], ["1", "开启"]],
+    buildAppearanceChoice(chatGroup, "滚动时间提示", [["0", "关闭"], ["1", "开启"]],
+        "liuliScrollTimeOption", LL_SCROLL_TIME_KEY, llApplyScrollTime);
+    const scrollTimeHint = document.createElement("div");
+    scrollTimeHint.className = "liuli-field__hint";
+    scrollTimeHint.textContent = "隐藏消息间时间戳，滚动或悬停消息时在顶部胶囊实时显示时间";
+    chatGroup.appendChild(scrollTimeHint);
+    buildAppearanceChoice(chatGroup, "自己消息文字对齐", [["left", "左对齐"], ["right", "右对齐"]],
+        "liuliSelfTextAlignOption", LL_SELF_TEXT_ALIGN_KEY, llApplySelfTextAlign);
+    buildAppearanceChoice(chatGroup, "纯媒体隐藏昵称与头衔", [["0", "关闭"], ["1", "开启"]],
         "liuliHideImageNamesOption", LL_HIDE_IMAGE_NAMES_KEY, llApplyChatStyle);
-    chatGroup.lastElementChild.dataset.liuliOnlyChat = "tg";
+    const mediaNameHint = document.createElement("div");
+    mediaNameHint.className = "liuli-field__hint";
+    mediaNameHint.textContent = "适用于图片、视频、文件、贴纸和未转文字语音，图文混排与引用保留昵称";
+    chatGroup.appendChild(mediaNameHint);
     llApplyChatStyle(host);
     const inputGroup = addSettingsGroup(pageLayout, "输入框", "切换 QQ、琉璃与 TG 桌面输入布局");
     buildAppearanceChoice(inputGroup, "输入框布局", LL_INPUT_LAYOUTS,
@@ -3996,9 +4087,9 @@ function buildPanelContent(host, settings) {
     inputHint.className = "liuli-field__hint";
     inputHint.textContent = "QQ 为原版布局；琉璃沿用单行胶囊；TG 为 40px 等高三段式，输入内容时右侧切换为发送按钮，表情面板移至右侧";
     inputGroup.appendChild(inputHint);
-    buildLayoutSection(pageLayout);
+    const rebuildLayoutSection = buildLayoutSection(pageLayout);
     llApplyInputLayout(host);
-    const listGroup = addSettingsGroup(pageLayout, "会话列表", "置顶分组、选中底色与空会话显示");
+    const listGroup = addSettingsGroup(pageLayout, "会话列表", "置顶分组与选中底色");
     buildAppearanceChoice(listGroup, "置顶会话单独成组", [["0", "关闭"], ["1", "开启"]],
         "liuliPinGroupOption", LL_PIN_GROUP_KEY, llApplyPinGroups);
     buildAppearanceChoice(listGroup, "置顶分组使用强调色", [["0", "关闭"], ["1", "开启"]],
@@ -4006,8 +4097,6 @@ function buildPanelContent(host, settings) {
     listGroup.lastElementChild.dataset.liuliOnlyPinGroup = "1";
     llApplyPinGroups(host);
     buildSelectionStrengthControl(listGroup);
-    buildAppearanceChoice(listGroup, "隐藏空会话的 QQ 图标", [["0", "关闭"], ["1", "开启"]],
-        "liuliHideEmptyLogoOption", LL_HIDE_EMPTY_LOGO_KEY, llApplyChatExtras);
     llApplyChatExtras(host);
     const textGroup = document.createElement("div");
     textGroup.className = "liuli-panel__group";
@@ -4016,6 +4105,16 @@ function buildPanelContent(host, settings) {
     buildMarkdownControls(pageText);
     buildFontControls(pageText, llPersistAppearance);
     buildChatFontControls(pageText);
+    const rebuildFontControls = () => {
+        const oldFonts = pageText.querySelector(":scope > .liuli-fonts");
+        const nextSibling = oldFonts ? oldFonts.nextSibling : null;
+        if (oldFonts) oldFonts.remove();
+        buildFontControls(pageText, llPersistAppearance);
+        const freshFonts = pageText.querySelector(":scope > .liuli-fonts");
+        if (freshFonts && nextSibling && nextSibling.parentNode === pageText) {
+            pageText.insertBefore(freshFonts, nextSibling);
+        }
+    };
     llApplyChatStyle(host);
     buildDiagSection(pageDiag);   // 契约 3.5：诊断小节放在「恢复默认」之前
 
@@ -4029,8 +4128,8 @@ function buildPanelContent(host, settings) {
             llPersistAppearance(LL_MATERIAL_KEY, "classic"),
             llPersistAppearance("liuli-chat-backdrop", null)
         ]).then(results => ({ok: results.every(result => result.ok)}));
-        llApplyChatBackdrop();
-        llApplyMaterial();
+        llApplyChatBackdrop(host);
+        llApplyMaterial(host);
         Object.assign(settings, DEFAULT_SETTINGS);
         for (const f of FIELDS) {
             inputs[f.key].value = settings[f.key];
@@ -4043,28 +4142,57 @@ function buildPanelContent(host, settings) {
     pageLook.appendChild(reset);
 
     /* 「恢复全部默认」：连 localStorage 里的布局 / 明暗 / 壁纸 / 字体一起清，
-     * 和上面只打回材质 / 遮罩的「恢复默认」区分开。不自动 reload，只提示重启。 */
+     * 和上面只打回材质 / 遮罩的「恢复默认」区分开。不自动 reload，只提示重启 */
     const resetAll = document.createElement("div");
     resetAll.className = "liuli-field__hint";
     resetAll.style.cssText = "cursor:pointer;color:var(--ll-brand);margin-top:8px;";
     resetAll.textContent = "恢复全部默认";
+    let resettingAll = false;
     resetAll.addEventListener("click", async () => {
-        if (!confirm("恢复全部默认设置？包括布局、明暗、壁纸、字体等，需要重启 QQ 生效。")) return;
-        const ok = await llResetAll();
-        llApplyMaterial();
-        llApplyChatStyle();
-        llApplyInputLayout();
-        llApplyBubbleSize();
-        llApplyChatExtras();
-        llApplyPinGroups();
-        llApplyChatBackdrop();
-        Object.assign(settings, DEFAULT_SETTINGS);
-        for (const f of FIELDS) {
-            inputs[f.key].value = settings[f.key];
-            inputs[f.key].dispatchEvent(new Event("input"));
+        if (resettingAll) return;
+        if (!confirm("恢复全部默认设置？包括布局、壁纸、字体等，需要重启 QQ 生效。")) return;
+        resettingAll = true;
+        try {
+            const ok = await llResetAll();
+            Object.assign(settings, DEFAULT_SETTINGS);
+            window.__liuliSettingsCache = Object.assign({}, DEFAULT_SETTINGS);
+            for (const f of FIELDS) {
+                inputs[f.key].value = settings[f.key];
+                inputs[f.key].dispatchEvent(new Event("input"));
+            }
+            llRefreshVeilSegs(settings);   // 遮罩颜色也回到「亮 / 暗」
+            llApplyMaterial(host);
+            llApplyChatStyle(host);
+            llApplyInputLayout(host);
+            llApplyBubbleSize(host);
+            llApplyChatExtras(host);
+            llRefreshMarkdownControls(host);
+            llMarkdownPass();
+            llApplyPinGroups(host);
+            llApplyChatBackdrop(host);
+            llApplyFont();
+            rebuildFontControls();
+            llLayoutPass();
+            rebuildLayoutSection();
+            renderWallpaper(loadWallpaperState(), "reset");
+            refreshWallpaperPreview();
+            llModeAdviceRefresh?.();
+            window.__liuliPaletteApplied = false;
+            try { await applyDynamicPalette(); }
+            catch (e) {
+                console.warn("[liuli-dsh-theme] reset dynamic palette failed:", e);
+                llColorPageRefresh?.();
+                llRoleControlsRefresh?.(loadRoles());
+                toast(ok ? "已恢复默认，配色刷新失败，请重启 QQ" : "恢复失败，详见 plugin.log");
+                return;
+            }
+            toast(ok ? "已恢复全部默认，重启 QQ 生效" : "恢复失败，详见 plugin.log");
+        } catch (error) {
+            console.warn("[liuli] 恢复默认或刷新设置面板失败", error);
+            toast("恢复或刷新失败，请重启 QQ 后检查设置");
+        } finally {
+            resettingAll = false;
         }
-        llRefreshVeilSegs(settings);   // 遮罩颜色也回到「亮 / 暗」
-        toast(ok ? "已恢复全部默认，重启 QQ 生效" : "恢复失败，详见 plugin.log");
     });
     pageLook.appendChild(resetAll);
 }
@@ -4139,9 +4267,9 @@ async function initPanel() {
 
         // 静态色板先兜底，再按壁纸动态覆盖（失败时保持静态值）
         try {
-            const m0 = llThemeMode();
-            if (m0 !== "auto") document.body.dataset.liuliMode = m0;
+            delete document.body.dataset.liuliMode;
             document.body.dataset.liuliDark = llIsDark() ? "1" : "0";
+            llApplyNameShadow();
         } catch (e) {}
         try { await applyDynamicPalette(); }
         catch (e) { console.warn("[liuli-dsh-theme] dynamic palette failed:", e && e.message); }
@@ -4170,6 +4298,11 @@ async function initPanel() {
         try { installArkExternal(window.liuli_api); } catch (e) { console.warn("[liuli-dsh-theme] ark external failed:", e && e.message); }
         installMarkdownObserver();
         installAvatarStick();
+        installBackgroundPerformance(llMsgRecordOf);
+        llApplyScrollTime();
+        llApplySelfTextAlign();
+        window.__liuliMainMotionBooted = true;
+        llInstallMainMotions();
         ensureHoverEntries();
         installMessageObserver();
         installSideListObserver();
@@ -4215,107 +4348,96 @@ export const onSettingWindowCreated = async view => {
 };
 
 
-/* ---------- Markdown 渲染（移植自 BetterQQNT 的 inlineMarkdown） ----------
- * 只认行内语法：`代码`、**粗体**、*斜体*、~~删除线~~、||剧透||，换行保留。
- * 先整体转义再替换，所以消息里的 < > & 不会变成标签。
- * 只处理聊天记录里的 .text-normal；原文存在 data-ll-md-src，关掉开关时原样还原。
- * 开关存 localStorage（设置窗口与主窗口同源，storage 事件实时同步）。
- */
+/* ---------- 消息 Markdown 与离线 MathML ---------- */
 const LL_MD_KEY = "liuli-md-render";
-const LL_MD_TRIGGER = /`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*|~~[^~\n]+~~|\|\|[^|\n]+\|\|/;
 
 function llMdEnabled() {
     try { return localStorage.getItem(LL_MD_KEY) !== "0"; } catch (e) { return true; }
 }
 
-function llInlineMarkdown(md) {
-    return md
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#x27;")
-        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-        .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
-        .replace(/\*([^*\s][^*\n]*)\*/g, "<em>$1</em>")
-        .replace(/~~([^~\n]+)~~/g, "<del>$1</del>")
-        .replace(/\|\|([^|\n]+)\|\|/g, '<span class="ll-spoiler">$1</span>')
-        .replace(/\n/g, "<br>");
-}
+let llMdDirty = false;
 
 function llMarkdownPass() {
-    // 性能：滚动时这里会被频繁调用。只读 textContent（不触发排版），
-    // 判过的元素在节点上记一个属性，文本没变就直接跳过。
-    try {
-        const on = llMdEnabled();
-        const els = document.querySelectorAll(".ml-item .text-normal");
-        for (let i = 0; i < els.length; i++) {
-            const el = els[i];
-            if (!on) {
-                if (el.__llMdSrc !== undefined) {
-                    el.textContent = el.__llMdSrc;
-                    el.__llMdSrc = undefined;
-                    el.__llMdSeen = undefined;
-                    const box = el.closest(".message-content");
-                    if (box) box.classList.remove("ll-inline-md");
-                }
-                continue;
-            }
-            const text = el.textContent;
-            if (el.__llMdSeen === text) continue;          // 原文没变 / 渲染结果没被 Vue 改写
-            if (!LL_MD_TRIGGER.test(text)) { el.__llMdSeen = text; el.__llMdSrc = undefined; continue; }
-            el.__llMdSrc = text;
-            el.innerHTML = llInlineMarkdown(text);
-            el.__llMdSeen = el.textContent;
-            const box = el.closest(".message-content");
-            if (box) box.classList.add("ll-inline-md");
-        }
-    } catch (e) { /* 静默 */ }
+    const on = llMdEnabled();
+    if (on) {
+        llMdDirty = true;
+        for (const el of document.querySelectorAll(".ml-item .text-normal")) renderElement(el, true);
+        return;
+    }
+    const selector = llMdDirty ? ".ml-item .text-normal" : ".ml-item .text-normal.ll-md-rendered";
+    llMdDirty = false;
+    for (const el of document.querySelectorAll(selector)) renderElement(el, false);
+}
+
+function llRefreshMarkdownControls(root = embeddedPanel || document) {
+    const on = llMdEnabled();
+    for (const button of root.querySelectorAll("[data-liuli-markdown-option]")) {
+        const active = (button.dataset.liuliMarkdownOption === "1") === on;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+    }
 }
 
 function installMarkdownObserver() {
     if (window.__llMdObserver) return;
-    // 性能：DOM 变动后 150ms 才跑一次（滚动期间合并成一次），不再每帧跑
+    // 性能：DOM 变动后 150ms 合并跑一次；仅在触及消息区时扫描 Markdown 与 @ 提及
     let timer = 0;
-    const run = () => { timer = 0; llMarkdownPass(); llAtPass(); };
-    window.__llMdObserver = new MutationObserver(() => {
+    let hiddenPending = false;
+    const isStaticFrameOnly = rec => {
+        if (rec.type !== "childList") return false;
+        const nodes = [...rec.addedNodes, ...rec.removedNodes];
+        return nodes.length > 0 && nodes.every(n => n.nodeType === 1 && n.matches?.("[data-liuli-static-frame]"));
+    };
+    const touchesChatMessages = rec => {
+        const target = rec.target && (rec.target.nodeType === 1 ? rec.target : rec.target.parentElement);
+        if (target?.closest?.(".chat-msg-area")) return true;
+        if (rec.type !== "childList") return false;
+        for (const node of rec.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            if (node.matches?.(".chat-msg-area, .ml-item") || node.querySelector?.(".chat-msg-area, .ml-item")) return true;
+        }
+        return false;
+    };
+    const run = () => {
+        timer = 0;
+        if (document.hidden) {
+            hiddenPending = true;
+            return;
+        }
+        hiddenPending = false;
+        llMarkdownPass();
+        llAtPass();
+    };
+    window.__llMdObserver = new MutationObserver(records => {
+        const real = records.filter(rec => !isStaticFrameOnly(rec));
+        if (!real.length) return;
         markThemeDirty();
+        if (!real.some(touchesChatMessages)) return;
+        if (document.hidden) {
+            hiddenPending = true;
+            return;
+        }
         if (!timer) timer = setTimeout(run, 150);
     });
     window.__llMdObserver.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("storage", e => { if (e.key === LL_MD_KEY) llMarkdownPass(); });
+    window.addEventListener("storage", e => { if (e.key === LL_MD_KEY) { llRefreshMarkdownControls(); llMarkdownPass(); } });
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && hiddenPending && !timer) timer = setTimeout(run, 0);
+    });
     run();
 }
 
 function buildMarkdownControls(host) {
-    const row = document.createElement("div");
-    row.className = "liuli-wp-fit liuli-mode-row";
-    const label = document.createElement("span");
-    label.textContent = "Markdown 渲染";
-    const seg = document.createElement("div");
-    seg.className = "liuli-seg";
-    row.appendChild(label);
-    row.appendChild(seg);
-    host.appendChild(row);
-    const btns = {};
-    [["1", "开启"], ["0", "关闭"]].forEach(function (p) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "liuli-seg__item";
-        b.textContent = p[1];
-        b.addEventListener("click", function () {
-            void llPersistAppearance(LL_MD_KEY, p[0]);
+    buildAppearanceChoice(host, "Markdown 与离线公式", [["1", "开启"], ["0", "关闭"]],
+        "liuliMarkdownOption", LL_MD_KEY, () => {
+            llRefreshMarkdownControls(host);
             llMarkdownPass();
-            refresh();
         });
-        seg.appendChild(b);
-        btns[p[0]] = b;
-    });
-    function refresh() {
-        const cur = llMdEnabled() ? "1" : "0";
-        Object.keys(btns).forEach(function (k) { btns[k].classList.toggle("is-active", k === cur); });
-    }
-    refresh();
+    const hint = document.createElement("div");
+    hint.className = "liuli-field__hint";
+    hint.textContent = "支持标题、列表、引用、代码块和常用 LaTeX 公式。关闭后显示原文";
+    host.appendChild(hint);
+    llRefreshMarkdownControls(host);
 }
 
 
@@ -4323,11 +4445,7 @@ function buildMarkdownControls(host) {
  * QQ 9.9.36 在 .message 元素上挂了 __VUE__（组件实例数组），props.msgRecord 就是这条消息。
  * 实测见 probe/ll-probe。 */
 function llMsgRecordOf(el) {
-    try {
-        const m = el && el.closest && el.closest(".message");
-        const inst = m && m.__VUE__ && m.__VUE__[0];
-        return (inst && inst.props && inst.props.msgRecord) || null;
-    } catch (e) { return null; }
+    return readMessageRecord(el);
 }
 
 /* ---------- @ 高亮：@我 与 @别人 分两种颜色 ----------

@@ -1,14 +1,14 @@
 # 安装、升级与回滚
 
-本版在 macOS QQNT 6.9.97-50776 与 LiteLoaderQQNT 1.4.1 上完成实机验收。
+适用于已安装 LiteLoaderQQNT 的 macOS QQNT。
 
 ## 手动安装与升级
 
-1. 完全退出 QQ。从 Releases 下载 `liuli-macos-v1.3.7.zip`，可用 `shasum -a 256 liuli-macos-v1.3.7.zip` 核对同页的 SHA-256。
+1. 完全退出 QQ。从 [v1.3.9 发布页](https://github.com/Oceansdd/qqnt-liuli-theme-macOS/releases/tag/v1.3.9) 下载 `liuli-macos-v1.3.9.zip` 和同名的 `.sha256` 校验文件。可在下载目录运行 `shasum -a 256 -c liuli-macos-v1.3.9.zip.sha256`，确认结果为 `OK`。
 2. 在 Finder 按 Command + Shift + G 打开 `~/Library/Containers/com.tencent.qq/Data/Documents/LiteLoaderQQNT/`。
 3. 如已安装旧版，将 `plugins/liuli-dsh-theme/` 移出 `plugins/` 备份。如需保留一份个人设置快照，复制 `data/liuli-dsh-theme/`，包括外观、布局、壁纸及其元数据。
 4. 将 ZIP 解压到 `plugins/liuli-dsh-theme/`，确保 `manifest.json` 直接位于其中。保留原数据目录。
-5. 重开 QQ，在 LiteLoader 插件列表确认显示「琉璃 for macOS」1.3.7，再核对原有外观、壁纸和布局。
+5. 重开 QQ，在 LiteLoader 插件列表确认显示「琉璃 for macOS」1.3.9，再核对原有外观、壁纸和布局。
 
 ## 回滚
 

@@ -132,18 +132,26 @@ body .group-user .q-tag:not(#ll) * {
 }
 body .group-user .q-tag:not(#ll) {
   height: 16px !important;
-  padding: 0 5px !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
 }
 
 body .message-container .user-name .q-tag:not(#ll),
 body .message-container .user-name .q-tag:not(#ll) * {
-  font-size: var(--ll-chat-tag-size, 11px) !important;
   font-weight: 600 !important;
+}
+body .message-container .user-name .q-tag:not(#ll),
+body .message-container .user-name .q-tag:not(#ll) *,
+body .message-container .user-name .group-member-label:not(#ll),
+body .message-container .user-name .group-member-label:not(#ll) * {
+  font-size: var(--ll-chat-tag-size, 11px) !important;
   line-height: calc(var(--ll-chat-tag-size, 11px) + 5px) !important;
 }
-body .message-container .user-name .q-tag:not(#ll) {
+body .message-container .user-name .q-tag:not(#ll),
+body .message-container .user-name .group-member-label:not(#ll) {
   height: calc(var(--ll-chat-tag-size, 11px) + 5px) !important;
-  padding: 0 5px !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
 }
 
 /* ── 5. 群成员：管理团队连成一块 ──
@@ -211,6 +219,9 @@ body .group-member .group-user[data-liuli-active="hot"] .group-user__avatar {
 @keyframes liuli-speaking {
   0%, 100% { box-shadow: 0 0 0 1.5px var(--ll-brand), 0 0 3px rgba(var(--ll-brand-rgb), 0.45); }
   50% { box-shadow: 0 0 0 1.5px var(--ll-brand), 0 0 10px rgba(var(--ll-brand-rgb), 0.9); }
+}
+body[data-liuli-background-idle] .group-member .group-user[data-liuli-active="hot"] .group-user__avatar {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -356,4 +367,10 @@ body[data-liuli-soft-selection] .recent-contact .recent-contact-item--selected .
 body[data-liuli-dark="1"] .recent-contact .recent-contact-item:not(.recent-contact-item--selected) :is(.contact-name__text, .item__summary, .secondary-info),
 body[data-liuli-dark="1"] .recent-contact .liuli-pin-heading {
   text-shadow: 0 1px 2px rgba(var(--ll-shadow-rgb), 0.45);
+}
+
+/* 昵称阴影与昵称颜色共用文字范围，避开标签、回应和时间 */
+body[data-liuli-scope][data-liuli-name-shadow] .ml-item .message-container .user-name > .text-ellipsis:not(#ll):not(.q-tag, .group-member-label, .send-time),
+body[data-liuli-scope][data-liuli-name-shadow] .ml-item .message-container .user-name > .text-ellipsis:not(#ll, .q-tag, .group-member-label, .send-time) :not(.q-tag, .q-tag *, .group-member-label, .group-member-label *, .send-time) {
+  text-shadow: var(--ll-name-shadow) !important;
 }

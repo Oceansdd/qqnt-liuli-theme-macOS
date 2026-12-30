@@ -16,7 +16,7 @@
 /* ── 1. 气泡本体：尾巴在底部外侧 ── */
 /* 自己（靠右）→ 右上尖（尖角朝上） */
 .msg-content-container.container--self {
-  border-radius: 14px 4px 14px 14px !important;
+  border-radius: 18px 6px 18px 18px !important;
   background: rgba(var(--ll-brand-rgb), 0.42) !important;
   border: none !important;
   padding: calc(8px * var(--ll-tg-bubble-scale, 1)) calc(13px * var(--ll-tg-bubble-scale, 1)) !important;
@@ -26,7 +26,7 @@
 
 /* 对方（靠左）→ 左上尖（尖角朝上） */
 .msg-content-container.container--others {
-  border-radius: 4px 14px 14px 14px !important;
+  border-radius: 6px 18px 18px 18px !important;
   background: rgba(var(--ll-acrylic), calc(var(--ll-material-opacity) + 0.16)) !important;
   border: none !important;
   padding: calc(8px * var(--ll-tg-bubble-scale, 1)) calc(13px * var(--ll-tg-bubble-scale, 1)) !important;
@@ -34,11 +34,11 @@
   box-shadow: 0 1px 2px rgba(var(--ll-shadow-rgb), 0.16) !important;
 }
 
-/* 富媒体/ark 卡片不要尾巴 */
+/* 富媒体/ark 卡片不要尾巴，统一 18px 主外圆角 */
 .msg-content-container.ark-msg-content-container,
 .msg-content-container.mix-message__container--pic,
 .msg-content-container.mix-message__container--image {
-  border-radius: 14px !important;
+  border-radius: 18px !important;
   padding: 8px 10px !important;
 }
 
@@ -66,7 +66,7 @@
 :scope[data-liuli-chat-style="tg"] .msg-content-container > .user-name {
   align-self: stretch !important;
   width: 0 !important;
-  min-width: max(100%, 108px) !important;
+  min-width: 100% !important;
   box-sizing: border-box !important;
 }
 :scope[data-liuli-chat-style="tg"] .msg-content-container > .user-name > .text-ellipsis {
@@ -83,16 +83,21 @@
   display: inline-flex !important;
   align-items: center !important;
   flex: 0 0 auto !important;
-  height: calc(var(--ll-chat-tag-size, 10px) + 5px) !important;
-  padding: 0 5px !important;
-  border-radius: 4px !important;
-  font-size: var(--ll-chat-tag-size, 10px) !important;
-  line-height: calc(var(--ll-chat-tag-size, 10px) + 5px) !important;
+  height: calc(var(--ll-chat-tag-size, 11px) + 5px) !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
+  font-size: var(--ll-chat-tag-size, 11px) !important;
+  line-height: calc(var(--ll-chat-tag-size, 11px) + 5px) !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
   background: rgba(var(--ll-brand-rgb), 0.18) !important;
   color: var(--ll-brand) !important;
   border: none !important;
+}
+.msg-content-container .user-name .group-member-label *,
+.msg-content-container .user-name .q-tag * {
+  font-size: var(--ll-chat-tag-size, 11px) !important;
+  line-height: calc(var(--ll-chat-tag-size, 11px) + 5px) !important;
 }
 
 /* ── 3. 时间：气泡内部右下角 ── */
@@ -136,11 +141,11 @@
   border-radius: 0 !important;
 }
 
-/* 最外层：TG 一体化圆角底板 + 贴边竖线，由父容器 overflow:hidden 统一裁切外轮廓圆角 */
+/* 最外层：TG 一体化同心圆角底板（18px 外圆角同心圆角底板）+ 贴边竖线 */
 .msg-content-container [data-liuli-quote-root="1"] {
   position: relative !important;
   border: none !important;
-  border-radius: 7px !important;
+  border-radius: 10px !important;
   padding: 5px 10px 5px 12px !important;
   margin: 0 0 5px 0 !important;
   background: rgba(var(--ll-brand-rgb), 0.12) !important;
@@ -231,8 +236,8 @@
  * ⚠️ 不能用 visibility: hidden —— 它会保留 32px 的占位，
  * 而且实测 .avatar-span 的宽度会被拉成 657~770px（跟随容器），
  * 导致整行布局错乱。display: none 才能真正让出空间。 */
-.message-container[data-liuli-g="first"] > [class*="avatar"],
-.message-container[data-liuli-g="mid"] > [class*="avatar"] {
+.message-container[data-liuli-g="first"]:not([data-ll-avatar-host]) > [class*="avatar"],
+.message-container[data-liuli-g="mid"]:not([data-ll-avatar-host]) > [class*="avatar"] {
   display: none !important;
 }
 
@@ -260,29 +265,24 @@
  * 这样尖角天然朝向头像方向，且不会画出多余的凸起。
  */
 .msg-content-container.container--others {
-  border-radius: 5px 16px 16px 16px !important;
+  border-radius: 6px 18px 18px 18px !important;
   overflow: visible !important;
 }
 
 .msg-content-container.container--self {
-  border-radius: 16px 5px 16px 16px !important;
+  border-radius: 18px 6px 18px 18px !important;
   overflow: visible !important;
 }
 
-/* 富媒体/ark 卡片不要尖角 */
+/* 富媒体/ark 卡片不要尖角，统一 18px 主外圆角 */
 .msg-content-container.ark-msg-content-container,
 .msg-content-container.mix-message__container--pic,
 .msg-content-container.mix-message__container--image {
-  border-radius: 14px !important;
+  border-radius: 18px !important;
 }
 
 
-/* ── 11. 头像位置：普通布局（sticky 已移除） ──
- * sticky 在静止状态会让头像贴住行底，
- * 气泡一高就与头像拉开距离（截图里那个孤零零的绿色头像就是它）。
- * 滚动跟随需要动滚动容器，风险大，先回到稳定布局：
- * 头像与气泡都底部对齐，组内只在最后一条显示。
- */
+/* 原生头像和转发卡片的默认底部锚点 */
 .message-container > .avatar-span,
 .message-container > [class*="avatar"] {
   position: static !important;
@@ -314,8 +314,7 @@
 }
 
 /* 头像单独且没有被隐藏时，保证它在行内可见 */
-.message-container[data-liuli-g="last"] > [class*="avatar"],
-.message-container[data-liuli-g="single"] > [class*="avatar"] {
+.message-container:is([data-liuli-g="last"], [data-liuli-g="single"], [data-ll-avatar-host]) > [class*="avatar"] {
   display: flex !important;
   align-self: end !important;
   position: static !important;
@@ -338,11 +337,11 @@
   background: rgba(var(--ll-brand-rgb), 0.18) !important;
   color: var(--ll-brand) !important;
   border: none !important;
-  border-radius: 4px !important;
-  padding: 0 5px !important;
-  font-size: var(--ll-chat-tag-size, 10px) !important;
-  line-height: calc(var(--ll-chat-tag-size, 10px) + 5px) !important;
-  height: calc(var(--ll-chat-tag-size, 10px) + 5px) !important;
+  border-radius: 999px !important;
+  padding: 0 7px !important;
+  font-size: var(--ll-chat-tag-size, 11px) !important;
+  line-height: calc(var(--ll-chat-tag-size, 11px) + 5px) !important;
+  height: calc(var(--ll-chat-tag-size, 11px) + 5px) !important;
   display: inline-flex !important;
   align-items: center !important;
 }
@@ -565,44 +564,45 @@
 
 /* ── 圆角：对方 ── */
 .message-container[data-liuli-g="first"] .msg-content-container.container--others {
-  border-radius: 16px 16px 16px 6px !important;
+  border-radius: 18px 18px 18px 6px !important;
 }
 .message-container[data-liuli-g="mid"] .msg-content-container.container--others {
-  border-radius: 6px 16px 16px 6px !important;
+  border-radius: 6px 18px 18px 6px !important;
 }
 .message-container[data-liuli-g="last"] .msg-content-container.container--others {
-  border-radius: 6px 16px 16px 0 !important;
+  border-radius: 6px 18px 18px 0 !important;
 }
 .message-container[data-liuli-g="single"] .msg-content-container.container--others,
 .message-container:not([data-liuli-g]) .msg-content-container.container--others {
-  border-radius: 16px 16px 16px 0 !important;
+  border-radius: 18px 18px 18px 0 !important;
 }
 
 /* ── 圆角：自己 ── */
 .message-container[data-liuli-g="first"] .msg-content-container.container--self {
-  border-radius: 16px 16px 6px 16px !important;
+  border-radius: 18px 18px 6px 18px !important;
 }
 .message-container[data-liuli-g="mid"] .msg-content-container.container--self {
-  border-radius: 16px 6px 6px 16px !important;
+  border-radius: 18px 6px 6px 18px !important;
 }
 .message-container[data-liuli-g="last"] .msg-content-container.container--self {
-  border-radius: 16px 6px 0 16px !important;
+  border-radius: 18px 6px 0 18px !important;
 }
 .message-container[data-liuli-g="single"] .msg-content-container.container--self,
 .message-container:not([data-liuli-g]) .msg-content-container.container--self {
-  border-radius: 16px 16px 0 16px !important;
+  border-radius: 18px 18px 0 18px !important;
 }
 
-/* ── 尾巴：只在 last / single，底部靠头像一侧 ──
+/* ── 尾巴跟随头像所在行 ──
  * 伪元素继承气泡底色，用 SVG 遮罩裁成 TG 的弧形尖角。 */
 .message-container .msg-content-container.container--others::before,
 .message-container .msg-content-container.container--self::before {
   content: none !important;
 }
 
-.message-container[data-liuli-g="last"] .msg-content-container.container--others:not(.mix-message__container--pic)::before,
+:scope[data-liuli-chat-style="tg"][data-liuli-avatar-position="top"] .message-container[data-liuli-g="first"] .msg-content-container:is(.container--others, .container--self):not(.mix-message__container--pic, .container--personalization, .ark-msg-content-container, :has(.forward-msg))::before,
+:scope:not([data-liuli-avatar-position="top"]) .message-container[data-liuli-g="last"] .msg-content-container.container--others:not(.mix-message__container--pic)::before,
 .message-container[data-liuli-g="single"] .msg-content-container.container--others:not(.mix-message__container--pic)::before,
-.message-container[data-liuli-g="last"] .msg-content-container.container--self:not(.mix-message__container--pic)::before,
+:scope:not([data-liuli-avatar-position="top"]) .message-container[data-liuli-g="last"] .msg-content-container.container--self:not(.mix-message__container--pic)::before,
 .message-container[data-liuli-g="single"] .msg-content-container.container--self:not(.mix-message__container--pic)::before {
   content: "" !important;
   display: block !important;
@@ -641,14 +641,38 @@
   transform: scaleX(-1) !important;
 }
 
-/* ── 组内间距：组内 4px，组间 10px ── */
-.ml-item .message:has(> .message-native > .message-container[data-liuli-g]) {
+:scope[data-liuli-chat-style="tg"][data-liuli-avatar-position="top"] .message-container:is([data-liuli-g="first"], [data-liuli-g="single"]) .msg-content-container:not(.mix-message__container--pic, .mix-message__container--image)::before {
+  top: 0 !important;
+  bottom: auto !important;
+  scale: 1 -1 !important;
+}
+:scope[data-liuli-chat-style="tg"][data-liuli-avatar-position="top"] .message-container:is([data-liuli-g="first"], [data-liuli-g="single"]) .msg-content-container.container--others:not(.mix-message__container--pic, .mix-message__container--image) {
+  border-top-left-radius: 0 !important;
+}
+:scope[data-liuli-chat-style="tg"][data-liuli-avatar-position="top"] .message-container:is([data-liuli-g="first"], [data-liuli-g="single"]) .msg-content-container.container--self:not(.mix-message__container--pic, .mix-message__container--image) {
+  border-top-right-radius: 0 !important;
+}
+:scope[data-liuli-chat-style="tg"][data-liuli-avatar-position="top"] .message-container:is([data-liuli-g="last"], [data-liuli-g="single"]) .msg-content-container:not(.mix-message__container--pic, .mix-message__container--image) {
+  border-bottom-left-radius: 18px !important;
+  border-bottom-right-radius: 18px !important;
+}
+
+/* ── 组内间距：组内 4px，组间 10px，挂载首帧即收紧避免跳变 ── */
+.ml-item .message:has(> .message-native > .message-container[data-liuli-g], > .message-container[data-liuli-g]),
+.chat-msg-area .ml-item > .message:has(.message-container) {
   padding-bottom: 0 !important;
 }
-.message-container[data-liuli-g] {
+.message-container[data-liuli-g],
+.chat-msg-area .ml-item .message-container {
   padding-top: 2px !important;
   padding-bottom: 2px !important;
   min-height: 0 !important;
+}
+.chat-msg-area .ml-item .message-container > .message-extra-top:empty {
+  margin-bottom: 0 !important;
+}
+.chat-msg-area .ml-item .message-container:has(> .avatar-span) > .message-content__wrapper {
+  min-height: 32px !important;
 }
 .message-container[data-liuli-g="first"],
 .message-container[data-liuli-g="single"] {
@@ -659,13 +683,72 @@
   margin-top: 0 !important;
 }
 
-/* ── 头像：由 renderer 的 stickAvatars() 用 transform 推到视口内 ──
- * 必须压在上一行之上（它会被推进前几行的头像列）。 */
-.message-container[data-liuli-g="last"] > .avatar-span,
-.message-container[data-liuli-g="single"] > .avatar-span {
+/* 头像列保持在网格内，负上/下边距只扩展吸附范围，底边始终是 content-end */
+:scope:is([data-liuli-avatar-position="bottom"], [data-liuli-avatar-position="top"]) .chat-msg-area :is(#ml-root, .ml-root, .chat-msg-area__vlist) .ml-list {
+  overflow: clip !important;
+}
+.message-container:is([data-liuli-g="first"], [data-liuli-g="last"], [data-liuli-g="single"], [data-ll-avatar-host]) > .avatar-span {
   position: relative !important;
   z-index: 3 !important;
-  will-change: transform;
+}
+:scope:not([data-liuli-avatar-position="top"]) .chat-msg-area .message-container:is([data-liuli-g="last"], [data-liuli-g="single"], [data-ll-avatar-host]):has(.msg-content-container:is(.container--others, .container--self)) > .avatar-span:has(> .message-container__avatar) {
+  display: flex !important;
+  grid-column: avatar !important;
+  grid-row: content-start / content-end !important;
+  align-self: stretch !important;
+  height: auto !important;
+  min-height: 32px !important;
+  max-height: none !important;
+  margin-block: var(--ll-avatar-start, 0px) 0 !important;
+  padding-block: 0 !important;
+  overflow: visible !important;
+  flex-direction: column !important;
+  justify-content: flex-end !important;
+  pointer-events: none !important;
+
+  & > .message-container__avatar {
+    position: sticky !important;
+    top: auto !important;
+    bottom: 4px !important;
+    flex: none !important;
+    pointer-events: auto !important;
+    &:is(.message-container--selection-mod > .avatar-span > *) {
+      pointer-events: none !important;
+    }
+  }
+}
+:scope[data-liuli-avatar-position="top"] .chat-msg-area .message-container:is([data-liuli-g="first"], [data-liuli-g="single"], [data-ll-avatar-host]):has(.msg-content-container:is(.container--others, .container--self)) > .avatar-span:has(> .message-container__avatar) {
+  display: flex !important;
+  grid-column: avatar !important;
+  grid-row: content-start / content-end !important;
+  align-self: stretch !important;
+  height: auto !important;
+  min-height: 32px !important;
+  max-height: none !important;
+  margin-block: 0 var(--ll-avatar-end, 0px) !important;
+  padding-block: 0 !important;
+  overflow: visible !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  pointer-events: none !important;
+
+  & > .message-container__avatar {
+    position: sticky !important;
+    top: 6px !important;
+    bottom: auto !important;
+    flex: none !important;
+    pointer-events: auto !important;
+    &:is(.message-container--selection-mod > .avatar-span > *) {
+      pointer-events: none !important;
+    }
+  }
+}
+:scope[data-liuli-avatar-position="top"] .message-container:is([data-liuli-g="first"], [data-liuli-g="single"], [data-ll-avatar-host]) > .avatar-span {
+  display: flex !important;
+  align-self: start !important;
+}
+:scope[data-liuli-avatar-position="top"] .message-container[data-liuli-g="last"]:not([data-ll-avatar-host]) > .avatar-span {
+  display: none !important;
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -684,13 +767,13 @@
 .message-container .msg-content-container.mix-message__container--pic.container--self {
   background: var(--ll-bubble-self, rgba(var(--ll-acrylic), 0.86)) !important;
 }
-.message-container[data-liuli-g="last"] .msg-content-container.mix-message__container--pic,
-.message-container[data-liuli-g="single"] .msg-content-container.mix-message__container--pic {
-  border-radius: 16px !important;
+/* 纯图片消息在所有分组状态下保持 18px 外圆角与 15px 同心内圆角，避免首/中行露角 */
+.message-container .msg-content-container:is(.mix-message__container--pic, .mix-message__container--image):not(.mix-message__container--market-face, .mix-message__container--lottie-face, .markdown-message__container--lottie-face) {
+  border-radius: 18px !important;
 }
-.message-container .msg-content-container.mix-message__container--pic .pic-element,
-.message-container .msg-content-container.mix-message__container--pic img {
-  border-radius: 13px !important;
+.message-container .msg-content-container:is(.mix-message__container--pic, .mix-message__container--image):not(.mix-message__container--market-face, .mix-message__container--lottie-face, .markdown-message__container--lottie-face) .pic-element,
+.message-container .msg-content-container:is(.mix-message__container--pic, .mix-message__container--image):not(.mix-message__container--market-face, .mix-message__container--lottie-face, .markdown-message__container--lottie-face) img {
+  border-radius: 15px !important;
   overflow: hidden !important;
 }
 /* 有名字的图片消息：名字行补回内边距 */
@@ -702,7 +785,7 @@
 .message-container .msg-content-container:has(.ark-view-message),
 .message-container .msg-content-container:has(.forward-msg) {
   background: rgba(var(--ll-acrylic), 0.86) !important;
-  border-radius: 16px !important;
+  border-radius: 18px !important;
   padding: 8px !important;
 }
 .message-container .msg-content-container.ark-msg-content-container::before,
@@ -712,7 +795,7 @@
 }
 .message-container .msg-content-container .ark-view-message,
 .message-container .msg-content-container .forward-msg {
-  border-radius: 12px !important;
+  border-radius: 10px !important;
   overflow: hidden !important;
 }
 
@@ -725,11 +808,25 @@
  * "0px 989px 0px 226px" 把卡片推到最右，头像却留在左边（孤立头像）。
  * 改为：不是自己的行一律按「对方」靠左排。
  * ════════════════════════════════════════════════════════════ */
-.message-container:not(.message-container--self):not(:has(.container--self)) {
+.message-container:not(.message-container--self):not(.message-container--align-right):not(:has(.container--self)) {
   grid-template-columns: 0px 32px 14px minmax(0, 1fr) 0px 0px !important;
 }
-.message-container:not(.message-container--self):not(:has(.container--self)) > .message-content__wrapper {
+.message-container:not(.message-container--self):not(.message-container--align-right):not(:has(.container--self)) > .message-content__wrapper {
   justify-self: start !important;
+}
+
+/* 收到文件行按内容收缩正文列，使 .content-status 下载/状态按钮紧邻卡片右下方 */
+:scope .message-container:is(.file-message, :has(.file-message--content, .normal-file, .file-element)):not(.message-container--self):not(.message-container--align-right):not(:has(.container--self)):not(#ll) {
+  grid-template-areas:
+    "checkbox avatar . nickname nickname nickname"
+    "checkbox avatar . content status ."
+    "checkbox avatar . tips tips tips" !important;
+  grid-template-columns: auto 32px 14px minmax(0, max-content) auto minmax(0, 1fr) !important;
+}
+
+/* 合并转发卡片没有常规气泡容器，头像只对齐正文行，避开昵称和表情回应 */
+:scope:is([data-liuli-chat-style="tg"], [data-liuli-chat-style="tim"]) .chat-msg-area .message-container:has(> .message-content__wrapper > .forward-msg) > .avatar-span {
+  grid-row: content-start / content-end !important;
 }
 
 /* 转发卡片与其他卡片同一套深色底 */
@@ -737,7 +834,7 @@
   background: rgba(var(--ll-acrylic), 0.86) !important;
   backdrop-filter: none !important;
   border: none !important;
-  border-radius: 16px !important;
+  border-radius: 18px !important;
   color: var(--ll-on-glass) !important;
   text-shadow: none !important;
 }
@@ -808,21 +905,28 @@
   --ll-bubble-other-fg: var(--ll-skin-fg) !important;
   --ll-bubble-other-link: var(--text_link, var(--ll-link)) !important;
 }
-/* TIM 连续文字的气泡只收小相接的两个角，媒体和装扮沿用自己的气泡。 */
+/* TIM 无气泡尾巴：非装扮气泡统一 18px 独立圆角与零最小高度，避免落入 TG 的 0px 尖角和 content-box 撑高 */
+:scope[data-liuli-chat-style="tim"] .message-container .msg-content-container:not(.container--personalization, .wallet-message__container):not(#ll) {
+  border-radius: 18px !important;
+  min-height: 0 !important;
+  box-shadow: none !important;
+}
+
+/* TIM 连续文字气泡统一使用 18px 外圆角与 6px 相接圆角，与 TG、卡片及图片一致 */
 :scope[data-liuli-chat-style="tim"] .message-container[data-liuli-tim-text] .msg-content-container:not(.container--personalization):not(#ll) {
   --ll-tim-top: 18px;
   --ll-tim-bottom: 18px;
-  padding: 6px 12px !important;
+  padding: 5px 10px !important;
   min-height: 0 !important;
   box-shadow: none !important;
 }
 
 :scope[data-liuli-chat-style="tim"] .message-container:is([data-liuli-tim-text="mid"], [data-liuli-tim-text="last"]) .msg-content-container:not(.container--personalization):not(#ll) {
-  --ll-tim-top: 4px;
+  --ll-tim-top: 6px;
 }
 
 :scope[data-liuli-chat-style="tim"] .message-container:is([data-liuli-tim-text="first"], [data-liuli-tim-text="mid"]) .msg-content-container:not(.container--personalization):not(#ll) {
-  --ll-tim-bottom: 4px;
+  --ll-tim-bottom: 6px;
 }
 
 :scope[data-liuli-chat-style="tim"] .message-container[data-liuli-tim-text] .msg-content-container.container--others:not(.container--personalization):not(#ll) {
@@ -831,6 +935,53 @@
 
 :scope[data-liuli-chat-style="tim"] .message-container[data-liuli-tim-text] .msg-content-container.container--self:not(.container--personalization):not(#ll) {
   border-radius: 18px var(--ll-tim-top) var(--ll-tim-bottom) 18px !important;
+}
+
+/* TIM 语音气泡去掉主题叠加外边距与 TG 尾巴尖角，保持 18px 独立圆角 */
+:scope[data-liuli-chat-style="tim"] .message-container .msg-content-container:is(.ptt-message__container, :has(.ptt-element)):not(.container--personalization):not(#ll) {
+  padding: 0 !important;
+  min-height: 0 !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+}
+
+/* TIM 通话记录气泡对齐文字气泡留白，悬浮与按压遮罩继承 18px 圆角 */
+:scope[data-liuli-chat-style="tim"] .message-container .msg-content-container:is(.av-message__container, :has(> .av-msg)):not(.container--personalization):not(#ll) {
+  padding: 5px 10px !important;
+}
+:scope[data-liuli-chat-style="tim"] .message-container .msg-content-container.av-message__container:is(.can-click--self, .can-click--other):is(:hover, :active)::after {
+  border-radius: inherit !important;
+}
+
+/* TIM 纯图片：昵称在气泡外，图片就是气泡本身，去掉 3px 衬边与底色，由气泡按连续分组统一裁切圆角 */
+:scope[data-liuli-chat-style="tim"] .message-container[data-liuli-tim-pic] .msg-content-container:is(.mix-message__container--pic, .mix-message__container--image):not(.container--personalization):not(#ll) {
+  --ll-tim-top: 18px;
+  --ll-tim-bottom: 18px;
+  padding: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+
+:scope[data-liuli-chat-style="tim"] .message-container:is([data-liuli-tim-pic="mid"], [data-liuli-tim-pic="last"]) .msg-content-container:is(.mix-message__container--pic, .mix-message__container--image):not(.container--personalization):not(#ll) {
+  --ll-tim-top: 6px;
+}
+
+:scope[data-liuli-chat-style="tim"] .message-container:is([data-liuli-tim-pic="first"], [data-liuli-tim-pic="mid"]) .msg-content-container:is(.mix-message__container--pic, .mix-message__container--image):not(.container--personalization):not(#ll) {
+  --ll-tim-bottom: 6px;
+}
+
+:scope[data-liuli-chat-style="tim"] .message-container[data-liuli-tim-pic] .msg-content-container.container--others:is(.mix-message__container--pic, .mix-message__container--image):not(.container--personalization):not(#ll) {
+  border-radius: var(--ll-tim-top) 18px 18px var(--ll-tim-bottom) !important;
+}
+
+:scope[data-liuli-chat-style="tim"] .message-container[data-liuli-tim-pic] .msg-content-container.container--self:is(.mix-message__container--pic, .mix-message__container--image):not(.container--personalization):not(#ll) {
+  border-radius: 18px var(--ll-tim-top) var(--ll-tim-bottom) 18px !important;
+}
+
+:scope[data-liuli-chat-style="tim"] .message-container[data-liuli-tim-pic] .msg-content-container:is(.mix-message__container--pic, .mix-message__container--image):not(.container--personalization):not(#ll) :is(.pic-element, img) {
+  border-radius: 0 !important;
 }
 
 :scope[data-liuli-chat-style="tim"] .message-container .msg-content-container:not(.container--personalization):not(#ll)::before {
@@ -863,4 +1014,50 @@ body[data-liuli-chat-style="tg"] {
 body[data-liuli-chat-style="tg"][data-liuli-hide-image-names]
 .msg-content-container[data-liuli-image-name-hidden] > .user-name:not(#ll) {
   display: none !important;
+}
+
+/* 纯媒体消息隐藏本行发送者昵称与头衔，兼容三种气泡风格 */
+body[data-liuli-scope][data-liuli-hide-image-names] .message-container[data-liuli-media-only] > .user-name,
+body[data-liuli-scope][data-liuli-hide-image-names] .message-container[data-liuli-media-only] > .message-content__wrapper > .msg-content-container > .user-name,
+body[data-liuli-scope][data-liuli-hide-image-names] .message-container[data-liuli-media-only] > .msg-content-container > .user-name {
+  display: none !important;
+}
+
+/* 自己消息文字对齐，显式覆盖 TG/TIM 的右侧继承，仅作用于正文与原生卡片文字 */
+body[data-liuli-scope][data-liuli-self-text-align="left"] {
+  --ll-self-text-align: left;
+}
+body[data-liuli-scope][data-liuli-self-text-align="right"] {
+  --ll-self-text-align: right;
+}
+body[data-liuli-scope][data-liuli-self-text-align] .message-container .msg-content-container.container--self .message-content[data-liuli-has-text],
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .msg-content-container.container--self > .markdown-message__inner,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .message-content__wrapper > .msg-content-container.container--self > .markdown-message__inner,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .msg-content-container.container--self .reply-element > .reply-content,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .message-content__wrapper > .msg-content-container.container--self .reply-element > .reply-content,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .msg-content-container.container--self .link-info .link-info__title,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .message-content__wrapper > .msg-content-container.container--self .link-info .link-info__title,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .msg-content-container.container--self .link-info .link-info__desc,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .message-content__wrapper > .msg-content-container.container--self .link-info .link-info__desc,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .msg-content-container.container--self .forward-msg > .fwd-title,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .message-content__wrapper > .msg-content-container.container--self .forward-msg > .fwd-title,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .msg-content-container.container--self .forward-msg > .fwd-content,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .message-content__wrapper > .msg-content-container.container--self .forward-msg > .fwd-content,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .msg-content-container.container--self .normal-file .file-name,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .message-content__wrapper > .msg-content-container.container--self .normal-file .file-name,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .msg-content-container.container--self .ptt-element__bottom-area-text,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container > .message-content__wrapper > .msg-content-container.container--self .ptt-element__bottom-area-text,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--self > .message-content__wrapper > .forward-msg > .fwd-title,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--self > .message-content__wrapper > .forward-msg > .fwd-content,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--self > .forward-msg > .fwd-title,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--self > .forward-msg > .fwd-content,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--self > .message-content__wrapper > .file-message--content .normal-file .file-name,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--self > .file-message--content .normal-file .file-name,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--align-right:not(.message-container--others) > .message-content__wrapper > .forward-msg > .fwd-title,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--align-right:not(.message-container--others) > .message-content__wrapper > .forward-msg > .fwd-content,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--align-right:not(.message-container--others) > .forward-msg > .fwd-title,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--align-right:not(.message-container--others) > .forward-msg > .fwd-content,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--align-right:not(.message-container--others) > .message-content__wrapper > .file-message--content .normal-file .file-name,
+body[data-liuli-scope][data-liuli-self-text-align] .message-container--align-right:not(.message-container--others) > .file-message--content .normal-file .file-name {
+  text-align: var(--ll-self-text-align, left) !important;
 }

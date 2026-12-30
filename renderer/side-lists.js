@@ -152,9 +152,11 @@ var llGM = { key: null, staff: {} };   // staff: key -> { n: 人数, exact: 是�
 function llGroupMembersPass() {
     try {
         var gm = document.querySelector(".group-member");
-        if (!gm) { llGM.key = null; return; }
+        if (!gm) { llGM.key = null; return true; }
+        // 页面隐藏或群成员栏折叠不可见时跳过扫描，保留脏标记待展开或恢复可见后补刷
+        if (document.hidden || gm.offsetWidth < 2 || gm.offsetHeight < 2) return false;
         var rows = gm.querySelectorAll(".group-user");
-        if (!rows.length) return;
+        if (!rows.length) return true;
 
         // 换群 → 成员行入场。
         // 标题先变，成员列表要等 QQ 拉完数据才换（2026-11-01 用户反馈：先给上一个群的成员播一遍入场动画，再突然刷新成新群）。
@@ -271,7 +273,8 @@ function llGroupMembersPass() {
                 if (v) r.dataset.liuliActive = v; else delete r.dataset.liuliActive;
             }
         });
-    } catch (e) { /* 静默 */ }
+        return true;
+    } catch (e) { /* 静默 */ return true; }
 }
 
 // 监听列表自身，避免把消息区的每批虚拟行变动都送到侧栏。
@@ -302,15 +305,14 @@ function syncRoots() {
 }
 
 function runSideLists() {
-    if (window.__liuliPause || deferDuringScroll(runSideLists)) return;
+    if (document.hidden || window.__liuliPause || deferDuringScroll(runSideLists)) return;
     if (sideDirty) {
         llWatchContactList();
         sideDirty = false;
         speakersDirty = true;
     }
     if (speakersDirty || llGM.pendingSig != null) {
-        speakersDirty = false;
-        llGroupMembersPass();
+        if (llGroupMembersPass() !== false) speakersDirty = false;
     }
 }
 
@@ -326,6 +328,9 @@ function scheduleSideLists() {
 export function installSideListObserver() {
     if (window.__liuliSideObs) return;
     window.__liuliSideObs = new MutationObserver(scheduleSideLists);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && (sideDirty || speakersDirty)) scheduleSideLists();
+    });
     syncRoots();
 }
 

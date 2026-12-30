@@ -360,7 +360,7 @@ const APPEARANCE_KEYS = Object.freeze([
     "liuli-color-roles", "liuli-md-render", "liuli-font", "liuli-font-set", "liuli-dsh-mode", "liuli-material", "liuli-chat-backdrop", "liuli-chat-style", "liuli-bubble-size", "liuli-hide-image-names", "liuli-color-source", "liuli-group-owner-color", "liuli-group-admin-color",
     "liuli-group-title-color", "liuli-group-owner-color-text", "liuli-group-admin-color-text",
     "liuli-group-title-color-text", "liuli-input-layout", "liuli-hide-empty-logo", "liuli-sender-color", "liuli-selection-strength", "liuli-pin-group", "liuli-pin-color",
-    "liuli-pin-collapsed", ...Object.keys(CHAT_FONT_RANGES)
+    "liuli-pin-collapsed", "liuli-avatar-position", "liuli-name-shadow", "liuli-scroll-time", "liuli-self-text-align", ...Object.keys(CHAT_FONT_RANGES)
 ]);
 const APPEARANCE_MAX_BYTES = 8 * 1024;
 function validateAppearance(key, raw) {
@@ -394,7 +394,7 @@ function validateAppearance(key, raw) {
             throw new Error("invalid color source");
         return JSON.stringify({ mode: value.mode, hex: value.hex.toUpperCase() });
     }
-    if (["liuli-md-render", "liuli-hide-image-names", "liuli-hide-empty-logo", "liuli-pin-group", "liuli-pin-color", "liuli-pin-collapsed"].includes(key)) {
+    if (["liuli-md-render", "liuli-hide-image-names", "liuli-hide-empty-logo", "liuli-pin-group", "liuli-pin-color", "liuli-pin-collapsed", "liuli-scroll-time"].includes(key)) {
         if (raw !== "0" && raw !== "1") throw new Error("invalid toggle setting");
         return raw;
     }
@@ -405,6 +405,25 @@ function validateAppearance(key, raw) {
     if (key === "liuli-material") {
         if (raw !== "classic" && raw !== "liquid-glass") throw new Error("invalid material mode");
         return raw;
+    }
+    if (key === "liuli-avatar-position") {
+        if (!["top", "bottom"].includes(raw)) throw new Error("invalid avatar position");
+        return raw;
+    }
+    if (key === "liuli-self-text-align") {
+        if (!["left", "right"].includes(raw)) throw new Error("invalid self text align");
+        return raw;
+    }
+    if (key === "liuli-name-shadow") {
+        const value = JSON.parse(raw);
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid name shadow");
+        const { mode, colorMode, color, opacity, blur, angle, distance } = value;
+        const valid = (n, max, step) => Number.isFinite(n) && n >= 0 && n <= max && n % step === 0;
+        if (!["default", "off", "custom"].includes(mode) || !["auto", "custom"].includes(colorMode) ||
+            typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color) ||
+            !valid(opacity, 100, 1) || !valid(blur, 12, 0.5) || !valid(angle, 360, 5) || !valid(distance, 8, 0.5))
+            throw new Error("invalid name shadow");
+        return JSON.stringify({ mode, colorMode, color: color.toLowerCase(), opacity, blur, angle, distance });
     }
     if (key === "liuli-chat-style") {
         if (!["tg", "classic", "tim"].includes(raw)) throw new Error("invalid chat style");
@@ -627,13 +646,15 @@ function clearPendingSave(rec) {
     try { pendingSaveRecs.delete(rec); } catch (e) {}
 }
 
-/* before-quit / will-quit：把还没跑的保存定时器全部清掉，退出流程里不再碰任何窗口 */
+/* before-quit / will-quit：先落盘聊天窗纯快照，再把还没跑的保存与恢复定时器全部清掉，退出流程里不再碰任何窗口 */
 function clearAllPendingSaves() {
     liuliQuitting = true;
+    flushChatSave();
     const recs = [];
     try { pendingSaveRecs.forEach(function (rec) { recs.push(rec); }); } catch (e) {}
     for (let i = 0; i < recs.length; i++) clearPendingSave(recs[i]);
     try { pendingSaveRecs.clear(); } catch (e) {}
+    for (const rec of pendingChatRestoreRecs) clearChatRestoreTimer(rec);
 }
 
 function isSettingsUrl(url) {
@@ -879,6 +900,414 @@ try {
     installSettingsWindowMemory();
 } catch (e) {
     log("settings window memory init failed: " + (e && e.message));
+}
+
+/* ---------- 记住 macOS QQ 独立聊天窗口（#/chat）的最后正常宽高 ----------
+ * 单独写入 chat-window.json，仅保存 version/width/height/updatedAt，不保存坐标与聊天身份
+ * 仅在窗口可见且处于正常态时恢复与记录，手动拖动后立即抓取纯 JS 快照，
+ * 确保防抖未到期即关闭/销毁/退出时仍能安全落盘且绝不访问已销毁窗口 */
+const CHAT_WINDOW_FILE = path.join(LIULI_DATA_DIR, "chat-window.json");
+const CHAT_WINDOW_MAX_BYTES = 4096;
+const CHAT_SAVE_DEBOUNCE_MS = 400;
+const CHAT_RESTORE_DELAY_MS = 150;
+const CHAT_RESTORE_MAX_ATTEMPTS = 3;
+const CHAT_POST_SHOW_GUARD_MS = 500;
+const CHAT_MIN_WIDTH = 320;
+const CHAT_MIN_HEIGHT = 320;
+const CHAT_MAX_DIM = 16384;
+
+const chatWindows = new WeakMap();
+const pendingChatRestoreRecs = new Set();
+// 所有独立窗共享最后一次手动调节的尺寸，只有写盘需要防抖
+let chatLatestSize = null;
+let chatDirty = false;
+let chatSaveTimer = null;
+
+function isChatWindowUrl(url) {
+    // 限定 QQ 渲染页，避免接管同样使用 #/chat 的网页
+    const s = String(url || "");
+    const i = s.indexOf("#");
+    if (i < 0) return false;
+    if (i > 0 && s.slice(0, i).split("?")[0] !== "app://./renderer/index.html") return false;
+    const route = s.slice(i + 1).split("?")[0];
+    return route === "/chat" || route === "/chat/";
+}
+
+function isValidChatDim(n, min) {
+    return Number.isFinite(n) && n >= min && n <= CHAT_MAX_DIM;
+}
+
+function readChatWindowSize() {
+    try {
+        if (!fs.existsSync(CHAT_WINDOW_FILE)) return null;
+        if (fs.statSync(CHAT_WINDOW_FILE).size > CHAT_WINDOW_MAX_BYTES) throw new Error("chat-window.json too large");
+        const data = JSON.parse(fs.readFileSync(CHAT_WINDOW_FILE, "utf8"));
+        if (!data || typeof data !== "object" || Array.isArray(data) || data.version !== 1)
+            throw new Error("invalid chat-window.json format");
+        const width = Math.round(Number(data.width));
+        const height = Math.round(Number(data.height));
+        if (!isValidChatDim(width, CHAT_MIN_WIDTH) || !isValidChatDim(height, CHAT_MIN_HEIGHT))
+            throw new Error("invalid chat window dimensions");
+        return { width: width, height: height };
+    } catch (e) {
+        if (e && e.code !== "ENOENT") log("chat window read failed: " + (e && e.message));
+        return null;
+    }
+}
+
+function writeChatWindowSize(size) {
+    if (!size) return false;
+    const width = Math.round(Number(size.width));
+    const height = Math.round(Number(size.height));
+    if (!isValidChatDim(width, CHAT_MIN_WIDTH) || !isValidChatDim(height, CHAT_MIN_HEIGHT)) return false;
+    try {
+        fs.mkdirSync(path.dirname(CHAT_WINDOW_FILE), { recursive: true });
+        const payload = {
+            version: 1,
+            width: width,
+            height: height,
+            updatedAt: new Date().toISOString()
+        };
+        const tmp = CHAT_WINDOW_FILE + ".tmp-" + process.pid;
+        try {
+            fs.writeFileSync(tmp, JSON.stringify(payload, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+            fs.renameSync(tmp, CHAT_WINDOW_FILE);
+        } catch (e) {
+            try { fs.rmSync(tmp, { force: true }); } catch (_) {}
+            throw e;
+        }
+        return true;
+    } catch (e) {
+        log("chat window save failed: " + (e && e.message));
+        return false;
+    }
+}
+
+function clearChatRestoreTimer(rec) {
+    if (rec.restoreTimer) clearTimeout(rec.restoreTimer);
+    rec.restoreTimer = null;
+    pendingChatRestoreRecs.delete(rec);
+}
+
+// 每次拖动产生新的尺寸对象，旧窗口关闭时不能把自己的尺寸写回
+function flushChatSave(rec) {
+    if (!chatDirty || (rec && rec.lastManualSize !== chatLatestSize)) return;
+    if (chatSaveTimer) clearTimeout(chatSaveTimer);
+    chatSaveTimer = null;
+    if (writeChatWindowSize(chatLatestSize)) {
+        chatDirty = false;
+        log("chat window saved | " + chatLatestSize.width + "x" + chatLatestSize.height);
+    }
+}
+
+function scheduleChatSave(rec, size) {
+    rec.lastManualSize = size;
+    chatLatestSize = size;
+    chatDirty = true;
+    if (chatSaveTimer) clearTimeout(chatSaveTimer);
+    chatSaveTimer = setTimeout(flushChatSave, CHAT_SAVE_DEBOUNCE_MS);
+    chatSaveTimer.unref?.();
+}
+
+function isChatVisible(win) {
+    try {
+        return typeof win.isVisible === "function" ? !!win.isVisible() : false;
+    } catch (e) {
+        return false;
+    }
+}
+
+function isChatResizable(win) {
+    try {
+        if (typeof win.isResizable === "function" && win.isResizable() === false) return false;
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function isChatNormalState(win) {
+    try {
+        if (typeof win.isMinimized === "function" && win.isMinimized()) return false;
+        if (typeof win.isMaximized === "function" && win.isMaximized()) return false;
+        if (typeof win.isFullScreen === "function" && win.isFullScreen()) return false;
+        if (typeof win.isSimpleFullScreen === "function" && win.isSimpleFullScreen()) return false;
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function getChatBounds(win) {
+    try {
+        const b = typeof win.getBounds === "function" ? win.getBounds() : null;
+        if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.width) || !Number.isFinite(b.height))
+            return null;
+        if (b.width <= 0 || b.height <= 0) return null;
+        return b;
+    } catch (e) {
+        return null;
+    }
+}
+
+function computeChatTargetBounds(win, savedSize) {
+    const cur = getChatBounds(win);
+    if (!cur) return null;
+    let width = Math.round(savedSize.width);
+    let height = Math.round(savedSize.height);
+    try {
+        if (typeof win.getMinimumSize === "function") {
+            const min = win.getMinimumSize();
+            if (Array.isArray(min)) {
+                if (Number.isFinite(min[0]) && min[0] > 0) width = Math.max(width, Math.round(min[0]));
+                if (Number.isFinite(min[1]) && min[1] > 0) height = Math.max(height, Math.round(min[1]));
+            }
+        }
+        if (typeof win.getMaximumSize === "function") {
+            const max = win.getMaximumSize();
+            if (Array.isArray(max)) {
+                if (Number.isFinite(max[0]) && max[0] > 0) width = Math.min(width, Math.round(max[0]));
+                if (Number.isFinite(max[1]) && max[1] > 0) height = Math.min(height, Math.round(max[1]));
+            }
+        }
+    } catch (e) {}
+
+    let x = Math.round(cur.x);
+    let y = Math.round(cur.y);
+    try {
+        const screen = getElectronScreen();
+        if (screen) {
+            let display = null;
+            if (typeof screen.getDisplayMatching === "function") display = screen.getDisplayMatching(cur);
+            if (!display && typeof screen.getPrimaryDisplay === "function") display = screen.getPrimaryDisplay();
+            const area = display && display.workArea;
+            if (area && Number.isFinite(area.width) && Number.isFinite(area.height) && area.width > 0 && area.height > 0) {
+                width = Math.min(width, Math.round(area.width));
+                height = Math.min(height, Math.round(area.height));
+                if (x + width > area.x + area.width) x = Math.round(area.x + area.width - width);
+                if (y + height > area.y + area.height) y = Math.round(area.y + area.height - height);
+                if (x < area.x) x = Math.round(area.x);
+                if (y < area.y) y = Math.round(area.y);
+            }
+        }
+    } catch (e) {}
+
+    return { cur: cur, target: { x: x, y: y, width: width, height: height } };
+}
+
+// 每次显示只用当时的快照。若 QQ 随后重设宽高，在开窗保护期内有限重试
+function scheduleChatRestoreCheck(rec) {
+    if (!rec.restoreSize || rec.restoreTimer || rec.restoreAttempts >= CHAT_RESTORE_MAX_ATTEMPTS) return;
+    const remaining = rec.postShowGuardUntil - Date.now();
+    if (remaining <= 0) return;
+    rec.restoreTimer = setTimeout(function () {
+        pendingChatRestoreRecs.delete(rec);
+        rec.restoreTimer = null;
+        if (Date.now() <= rec.postShowGuardUntil) applyChatRestore(rec);
+    }, Math.min(CHAT_RESTORE_DELAY_MS, Math.floor(remaining / 2)));
+    pendingChatRestoreRecs.add(rec);
+    rec.restoreTimer.unref?.();
+}
+
+function applyChatRestore(rec) {
+    if (rec.disposed || liuliQuitting || !rec.isChat || !rec.activeVisible || !rec.restoreSize) return;
+    const win = rec.win;
+    if (!isAliveWin(win) || !isAliveWc(rec.wc) || !isChatVisible(win) ||
+        !isChatResizable(win) || !isChatNormalState(win)) return;
+    const plan = computeChatTargetBounds(win, rec.restoreSize);
+    if (!plan) return;
+    const { cur, target } = plan;
+    if (Math.abs(cur.width - target.width) <= 1 && Math.abs(cur.height - target.height) <= 1) return;
+    if (rec.restoreAttempts >= CHAT_RESTORE_MAX_ATTEMPTS) return;
+    rec.restoreAttempts++;
+    rec.applying = true;
+    try {
+        win.setBounds(target);
+        log("chat window restore | " + target.width + "x" + target.height + " attempt=" + rec.restoreAttempts);
+    } catch (e) {
+        log("chat window restore failed: " + (e && e.message));
+    } finally {
+        rec.applying = false;
+    }
+}
+
+function onChatWindowShow(rec) {
+    if (rec.disposed || liuliQuitting || !rec.isChat || rec.activeVisible) return;
+    const win = rec.win;
+    if (!isAliveWin(win) || !isAliveWc(rec.wc) || !isChatVisible(win) || !isChatResizable(win)) return;
+    rec.activeVisible = true;
+    rec.restoreAttempts = 0;
+    rec.postShowGuardUntil = Date.now() + CHAT_POST_SHOW_GUARD_MS;
+    rec.restoreSize = isChatNormalState(win) ? chatLatestSize : null;
+    rec.manualEvent = null;
+    applyChatRestore(rec);
+}
+
+function stopChatResize(rec) {
+    rec.manualEvent = null;
+    rec.restoreSize = null;
+    clearChatRestoreTimer(rec);
+}
+
+function disposeChatWindow(rec) {
+    if (!rec || rec.disposed) return;
+    /* 先刷新纯 JS 快照，再销毁监听，绝不在销毁窗口上读取属性 */
+    flushChatSave(rec);
+    rec.disposed = true;
+    clearChatRestoreTimer(rec);
+    try {
+        if (rec.wc && rec.onUrl && typeof rec.wc.removeListener === "function") {
+            rec.wc.removeListener("did-navigate", rec.onUrl);
+            rec.wc.removeListener("did-navigate-in-page", rec.onUrl);
+        }
+        if (rec.win && rec.handlers && typeof rec.win.removeListener === "function") {
+            for (const entry of rec.handlers) {
+                rec.win.removeListener(entry[0], entry[1]);
+            }
+        }
+    } catch (e) {}
+    try { chatWindows.delete(rec.win); } catch (e) {}
+}
+
+function trackChatWindow(win) {
+    if (!win || typeof win !== "object" || chatWindows.has(win)) return;
+    let wc = null;
+    try { wc = win.webContents || null; } catch (e) { wc = null; }
+    if (!wc || typeof wc.on !== "function") return;
+
+    const rec = {
+        win: win,
+        wc: wc,
+        isChat: false,
+        activeVisible: false,
+        disposed: false,
+        restoreAttempts: 0,
+        postShowGuardUntil: 0,
+        applying: false,
+        manualEvent: null,
+        lastManualSize: null,
+        restoreSize: null,
+        restoreTimer: null,
+        onUrl: null,
+        handlers: []
+    };
+    chatWindows.set(win, rec);
+
+    const bind = function (eventName, fn) {
+        try {
+            if (typeof win.on === "function") {
+                win.on(eventName, fn);
+                rec.handlers.push([eventName, fn]);
+            }
+        } catch (e) {}
+    };
+
+    const onUrl = function () {
+        try {
+            if (rec.disposed || !isAliveWc(wc)) return;
+            let url = "";
+            try { url = typeof wc.getURL === "function" ? wc.getURL() : ""; } catch (e) { url = ""; }
+            const nextIsChat = isChatWindowUrl(url);
+            if (nextIsChat) {
+                const wasChat = rec.isChat;
+                rec.isChat = true;
+                if (isAliveWin(win) && isChatVisible(win) && (!wasChat || !rec.activeVisible)) {
+                    onChatWindowShow(rec);
+                }
+            } else if (rec.isChat) {
+                flushChatSave(rec);
+                stopChatResize(rec);
+                rec.isChat = false;
+                rec.activeVisible = false;
+            }
+        } catch (e) {
+            log("chat window url hook failed: " + (e && e.message));
+        }
+    };
+    rec.onUrl = onUrl;
+
+    bind("show", function () {
+        try {
+            if (rec.disposed) return;
+            if (!rec.isChat) onUrl();
+            else onChatWindowShow(rec);
+        } catch (e) {
+            log("chat window show hook failed: " + (e && e.message));
+        }
+    });
+    bind("hide", function () {
+        rec.activeVisible = false;
+        stopChatResize(rec);
+        flushChatSave(rec);
+    });
+
+    // macOS 只有手动拉伸会触发 will-resize，普通 resize 也可能来自 QQ 或系统布局
+    bind("will-resize", function (event) {
+        if (rec.disposed || liuliQuitting || !rec.isChat || !rec.activeVisible || rec.applying) return;
+        if (!isAliveWin(win) || !isChatVisible(win) || !isChatResizable(win) || !isChatNormalState(win)) return;
+        stopChatResize(rec);
+        rec.manualEvent = event;
+    });
+    bind("resize", function () {
+        if (rec.disposed || liuliQuitting || !rec.isChat || !rec.activeVisible || rec.applying) return;
+        const manual = rec.manualEvent;
+        rec.manualEvent = null;
+        if (!manual || manual.defaultPrevented) {
+            scheduleChatRestoreCheck(rec);
+            return;
+        }
+        if (!isAliveWin(win) || !isAliveWc(wc) || !isChatVisible(win) ||
+            !isChatResizable(win) || !isChatNormalState(win)) return;
+        // 拉伸可能受系统限宽，按生效后的实际尺寸保存
+        const actual = getChatBounds(win);
+        if (!actual) return;
+        const width = Math.round(actual.width);
+        const height = Math.round(actual.height);
+        if (!isValidChatDim(width, CHAT_MIN_WIDTH) || !isValidChatDim(height, CHAT_MIN_HEIGHT)) return;
+        if (chatLatestSize && width === chatLatestSize.width && height === chatLatestSize.height) return;
+        scheduleChatSave(rec, { width, height });
+    });
+    bind("resized", function () { rec.manualEvent = null; });
+    for (const event of ["maximize", "unmaximize", "minimize", "restore", "enter-full-screen",
+        "leave-full-screen", "enter-html-full-screen", "leave-html-full-screen", "close"]) {
+        bind(event, function () {
+            if (!rec.isChat) return;
+            stopChatResize(rec);
+            flushChatSave(rec);
+        });
+    }
+
+    try { wc.on("did-navigate", onUrl); } catch (e) {}
+    try { wc.on("did-navigate-in-page", onUrl); } catch (e) {}
+    try { if (typeof win.once === "function") win.once("closed", function () { disposeChatWindow(rec); }); } catch (e) {}
+
+    onUrl();
+}
+
+function installChatWindowMemory() {
+    chatLatestSize = readChatWindowSize();
+    if (!app || typeof app.on !== "function") return;
+    try {
+        app.on("browser-window-created", function (_event, win) {
+            try { trackChatWindow(win); } catch (e) { log("chat window hook failed: " + (e && e.message)); }
+        });
+    } catch (e) {
+        log("chat window hook install failed: " + (e && e.message));
+    }
+    try {
+        if (BrowserWindow && typeof BrowserWindow.getAllWindows === "function") {
+            const wins = BrowserWindow.getAllWindows() || [];
+            for (let i = 0; i < wins.length; i++) {
+                try { trackChatWindow(wins[i]); } catch (e) {}
+            }
+        }
+    } catch (e) {}
+}
+
+try {
+    installChatWindowMemory();
+} catch (e) {
+    log("chat window memory init failed: " + (e && e.message));
 }
 
 module.exports = {
